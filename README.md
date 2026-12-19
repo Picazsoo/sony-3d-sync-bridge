@@ -1,0 +1,34 @@
+# Sony VPL-HW40ES IR to Bluetooth 3D glasses bridge
+
+Goal: let Bluetooth 3D glasses (Samsung SSG-5100GB, Sony TDG-BT500A) work with the
+Sony VPL-HW40ES projector, which only drives IR glasses (TDG-PJ1).
+
+## Plan
+
+```
+HW40ES 3D SYNC port (RJ-45, pin 4, 3.3 V)  ──►  ESP32-WROOM  ──►  Bluetooth 3DSP broadcast  ──►  glasses
+                                                 (decode sync,      (connectionless slave
+                                                  lock to 240 Hz)    broadcast + sync train)
+```
+
+The stock ESP32 (original, not C3/S3/C6) Bluetooth controller supports the
+Bluetooth 3D Synchronization Profile's connectionless slave broadcast. This is
+proven by [MiSTer-3D-Shutter-Glasses](https://github.com/retrorepair/MiSTer-3D-Shutter-Glasses)
+with Samsung SSG-4100GB glasses.
+
+## Status
+
+| Step | State |
+|---|---|
+| Protocol research (Sony IR, Bluetooth 3DSP) | done, see [docs/protocols.md](docs/protocols.md) |
+| 3D SYNC RJ-45 pinout | found in service manual, see [docs/hw40es-3d-sync-port.md](docs/hw40es-3d-sync-port.md) |
+| Shopping list | [docs/hardware.md](docs/hardware.md) |
+| Glasses test (ESP32 + bt3dd.py, no projector) | to do, see [docs/test-plan.md](docs/test-plan.md) |
+| Measure the sync signal on pin 4 | to do, firmware ready in [firmware/sync_capture](firmware/sync_capture) |
+| Bridge firmware (sync in, 3DSP out, one ESP32) | not started |
+
+## Repository layout
+
+- `docs/` research notes, pinout, hardware list, test plan
+- `docs/images/` schematic crops from the VPL-HW40ES service manual (page 124)
+- `firmware/sync_capture/` PlatformIO project: ESP32 as a pulse-timing logic analyzer for the sync pin
