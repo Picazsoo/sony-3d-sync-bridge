@@ -4,9 +4,11 @@
 // Wiring (see docs/hw40es-3d-sync-port.md):
 //   RJ-45 pin 4 (EMIT_SYNC) -> 1 kOhm -> ESP32 GPIO27
 //   RJ-45 pin 7 (GND)       -> ESP32 GND
-//   RJ-45 pin 3 (EMIT_DET)  -> 1 kOhm -> GND   (selects the external emitter path, unverified)
+//   RJ-45 pin 3 (EMIT_DET)  -> ~200 Ohm -> GND (1 kOhm is too weak; pins 1/2 then carry 12.9 V)
 //   Do NOT connect RJ-45 pins 1/2 (12 V) to the ESP32.
 //   Check with a multimeter first that pin 4 never exceeds 3.3 V.
+//
+// Never compiled. Use ../sync_capture_mpy instead, which needs no toolchain.
 //
 // Serial monitor at 115200 baud. Every second it prints a summary:
 //   - edges per second, high-pulse widths, burst (token) rate

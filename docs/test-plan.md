@@ -40,10 +40,14 @@ See [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md), section "Measuring safely"
 
 ## 3. Capture the sync signal
 
-1. Flash `firmware/sync_capture` to the ESP32.
-2. Wire: pin 4 → 1 kΩ → GPIO27, pin 7 → ESP32 GND, pin 3 → 1 kΩ → GND.
-3. Play 3D content, open the serial monitor (115200).
-4. The summary shows pulse widths, burst rate and a Sony token decode. `r` dumps raw edges.
+1. Put MicroPython on the ESP32 and run `python sync_tool.py COM3 install`, then `selftest`
+   (`firmware/sync_capture_mpy`).
+2. Wire: pin 4 → 1 kΩ → GPIO27, pin 7 → ESP32 GND, pin 3 → about 200 Ω → GND.
+3. Power the ESP32 from any USB charger and play 3D content for a minute. It saves captures to its own flash.
+   Do this once with the projector's "3D SYNC Output" menu on Standard and once on Option, pressing the board's
+   EN (reset) button after switching. Each start of the board is a separate, numbered recording.
+4. Back at the PC: `python sync_tool.py COM3 fetch <folder>` copies and analyses them (widths, period,
+   jitter, Sony token decode).
 
 Expected if the port carries Sony IR tokens: bursts of 5 × 20 µs pulses, gaps of
 140/220/300/380 µs, tokens at 240 Hz. If it is a plain square wave instead, there will be

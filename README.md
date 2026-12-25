@@ -24,11 +24,12 @@ with Samsung SSG-4100GB glasses.
 | 3D SYNC RJ-45 pinout | found in service manual, see [docs/hw40es-3d-sync-port.md](docs/hw40es-3d-sync-port.md) |
 | Shopping list | [docs/hardware.md](docs/hardware.md) |
 | Glasses test (ESP32, no projector) | SSG-5100GB **works** at 32 Hz and 120 Hz (2026-12-25), TDG-BT500A to do, see [docs/test-plan.md](docs/test-plan.md) |
-| Measure the sync signal on pin 4 | to do, firmware ready in [firmware/sync_capture](firmware/sync_capture) |
+| Measure the sync signal on pin 4 | port measured (1.44 V average in 3D), waveform to do with [firmware/sync_capture_mpy](firmware/sync_capture_mpy) |
 | Bridge firmware (sync in, 3DSP out, one ESP32) | not started |
 
 ## Repository layout
 
 - `docs/` research notes, pinout, hardware list, test plan
 - `docs/images/` schematic crops from the VPL-HW40ES service manual (page 124)
-- `firmware/sync_capture/` PlatformIO project: ESP32 as a pulse-timing logic analyzer for the sync pin
+- `firmware/sync_capture_mpy/` MicroPython capture program for the sync pin, runs standalone, plus the PC tool that analyses it
+- `firmware/sync_capture/` older, never compiled PlatformIO project: ESP32 as a pulse-timing logic analyzer for the sync pin
