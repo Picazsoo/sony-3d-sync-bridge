@@ -107,9 +107,9 @@ class BtClock {
 };
 
 struct Settings {
-  int32_t shift = 2500;      // left lens opens this long after the rising edge
+  int32_t shift = 2500;      // the first lens opens this long after the rising edge
   int32_t width = 5000;      // each lens is open for this long
-  bool swap = false;         // exchange the eyes
+  bool swap = true;          // true = right lens first after the rising edge, as the HW40ES needs
 };
 
 // The 17-byte shutter beacon of the 3D Synchronization Profile's Reference Protocol.

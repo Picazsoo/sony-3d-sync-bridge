@@ -57,8 +57,9 @@ setting. The emitter makes the coded IR itself.
   is steady to about 1 ppm between recordings, so a bridge should average many cycles.
 - The period is in ESP32 crystal time, which is also the Bluetooth clock's, so no conversion is needed.
 - The last Option capture ends with six missing pulses and then drifting edges, probably 3D being stopped.
-- Not known: which level is which eye, where the lenses should open relative to the edges, whether the panel
-  shows L L R R or L R L R within a cycle, and what the signal looks like with 24p films.
+- Eye order, from the bridge test on 2026-12-26: the **right** eye comes first after the rising edge. Opening the right
+  lens 2.5 ms after it and the left lens half a cycle later, 5 ms each, looked perfect with a 3D Blu-ray (Standard).
+- Not known: the exact limits of each eye's picture, and the port's waveform and rate with 24p films.
 
 Raw captures are outside the repo, in `projekty/bt3d-glasses-test/captures/2026-12-25-hw40es`
 (002 and 003 are Standard, 004 is Option).

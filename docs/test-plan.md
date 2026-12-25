@@ -56,7 +56,10 @@ edges but no bursts.
 ## 4. Bridge firmware
 
 `firmware/bridge`: locks to the rising edge on GPIO27 and broadcasts the shutter beacon. Same wiring as step 3.
-Defaults are a guess: left lens opens 2.5 ms after the rising edge, each lens open 5 ms.
+Defaults: right lens opens 2.5 ms after the rising edge, left lens half a cycle later, each open for 5 ms.
+
+**Result (2026-12-26):** works with a 3D Blu-ray and the SSG-5100GB. The first try had the left lens first and the eyes
+were flipped; wearing the glasses back to front gave a perfect picture, so the default order was exchanged.
 
 1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.
 2. Depth inside out: touch GPIO4 to GND once (swaps the eyes).
