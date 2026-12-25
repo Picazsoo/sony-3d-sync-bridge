@@ -1,21 +1,24 @@
 # Hardware
 
-Cheapest setup, about €25–35 in total.
+The parts for the bridge are in the [build guide](build-guide.md#parts).
 
-## Buy
+## ESP32
 
-| Item | Approx. price | Why |
-|---|---|---|
-| Digital multimeter (UNI-T UT33 / UT89 class) | €15–25 | find 12 V/GND, check pin levels |
-| RJ-45 screw-terminal breakout | €2–4 | access the 3D SYNC pins with a normal LAN cable |
-| Dupont jumper wires, 1 kΩ and 10 kΩ resistors | €3 | wiring |
-| *Optional:* 24 MHz 8-channel USB logic analyzer + PulseView | €6–10 | see the waveform directly |
+Ours is a D1 mini style board with an ESP32-D0WD-V3, 4 MB flash and a CH9102 USB chip. Any board with the original
+ESP32 should do. Not suitable: ESP32-C3/S3/C6 (no Bluetooth Classic) and Realtek RTL8761 dongles (empty beacons).
 
-## Already have
+## Glasses
 
-- **ESP32-WROOM** (original ESP32): the bridge itself, and a pulse-timing analyzer (`firmware/sync_capture`).
-- **Raspberry Pi**: host for PlatformIO and `bt3dd.py` during the glasses test.
-- **Samsung SSG-5100GB** glasses: **work** with the ESP32 at 32 and 120 Hz pairs (2026-12-25).
-- **Sony TDG-BT500A** glasses: second test target (untested with any DIY emitter so far).
+They must be Bluetooth glasses of the "Full HD 3D" standard, from about 2011-12 or later.
 
-Not suitable: ESP32-C3/S3/C6 (no Bluetooth Classic), Realtek RTL8761 dongles (empty beacons).
+| Glasses | State |
+|---|---|
+| Samsung SSG-5100GB | **works** with the bridge |
+| Samsung SSG-4100GB | works with the upstream ESP32 project, not tried here |
+| Sony TDG-BT500A | owned, not tried yet |
+| Panasonic TY-ER3D4 | [forum users](https://www.avsforum.com/threads/rf-bluetooth-3d-glasses-compatibility-thread.1414831/page-3) report it is interchangeable with the SSG-4100GB |
+| Epson ELPGS03 | should use the same standard, not verified |
+| Unbranded "Bluetooth RF" glasses that list the models above | seller claims only |
+
+These will not work: DLP-Link glasses, infrared glasses, and RF glasses from Optoma, Monster Vision or Bit Cauldron
+(a different radio system).

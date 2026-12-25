@@ -56,7 +56,7 @@ HCI commands: `Write_Class_of_Device`, `Write_Extended_Inquiry_Response`, `Write
 ### Lessons from MiSTer-3D-Shutter-Glasses (`docs/PROTOCOL_NOTES.md`)
 
 - Glasses **free-run** on the announced period. The period must match the real source to a few ppm, otherwise the picture rolls between correct and swapped eyes.
-- Pair periods above ~32.7 ms fail (not an issue at 8.33 ms).
+- Pair periods above ~32.7 ms fail (not an issue at 16.68 ms).
 - ESP32 `Read_Clock` returns 625 µs units, not 312.5 µs.
 - Announce a sync instant that lags real time by whole periods (their `slag=0.5` trick), otherwise the right lens misbehaves.
 - Disabling CSB while running asserts the ESP32 controller: reset instead.

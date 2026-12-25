@@ -1,4 +1,6 @@
-# Test plan
+# Tests and results
+
+For building and using the bridge see the [build guide](build-guide.md).
 
 ## 1. Glasses test (no projector)
 
@@ -9,7 +11,7 @@ Proves the ESP32 + 3DSP chain with your glasses.
 3. Put the glasses in pairing mode, close to the board.
 4. Run `python emitter/bt3dd.py beacon --dev <serial port> --rate 60 --seconds 120`
    (e.g. `COM8` on Windows, `/dev/ttyUSB0` on the Pi). `--rate` is the left+right pair rate.
-5. Lenses alternating = success. Then try `--rate 120` (HW40ES: 240 Hz frames = 120 Hz pairs).
+5. Lenses alternating = success. Then try `--rate 120`.
 
 Do SSG-5100GB first, then TDG-BT500A.
 
@@ -28,11 +30,11 @@ time, every 2 s (offsets in us):
 | 32 Hz | 600/29400, 30000/30500 | 600/1100, 1700/30500 | one lens dark, the other flickers, then swapped |
 | 120 Hz | 300/7200, 7500/7800 | 300/600, 900/7800 | "it works" (then 4 s of normal alternation) |
 
-So the glasses accept the projector's expected 8.33 ms pair period and follow window changes while
-running. Not measured: lens timing against the beacon, and long-term period drift.
+So the glasses accept pair rates from 32 to 120 Hz and follow window changes while running. (The projector later
+turned out to run at 60 Hz pairs, not the 120 Hz expected at this point.) Not measured: lens timing against the beacon, and long-term period drift.
 
-The scripts (`wink.py`, `wink120.py`), tools and a backup of the board's old contents are outside this
-repo, in `projekty/bt3d-glasses-test`, because they build on GPL-2.0 code.
+The scripts are in [../tools/glasses_test](../tools/glasses_test). The upstream clone, the tools and a backup of the
+board's old contents are outside this repo, in `projekty/bt3d-glasses-test`.
 
 ## 2. Find the pins (multimeter)
 
@@ -49,9 +51,10 @@ See [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md), section "Measuring safely"
 4. Back at the PC: `python sync_tool.py COM3 fetch <folder>` copies and analyses them (widths, period,
    jitter, Sony token decode).
 
-Expected if the port carries Sony IR tokens: bursts of 5 × 20 µs pulses, gaps of
-140/220/300/380 µs, tokens at 240 Hz. If it is a plain square wave instead, there will be
-edges but no bursts.
+**Result (2026-12-25):** a plain 59.94 Hz square wave, see [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md).
+
+What Sony IR tokens would have looked like: bursts of 5 × 20 µs pulses, gaps of
+140/220/300/380 µs, four tokens per cycle.
 
 ## 4. Bridge firmware
 
@@ -68,5 +71,4 @@ were flipped; wearing the glasses back to front gave a perfect picture, so the d
 The settings are saved. Over serial (115200): `shift`, `width`, `swap`, `status`, `sim` (built-in 60 Hz test signal),
 and `wifi on` for a tuning page (not tried with glasses yet).
 
-Built with `PLATFORMIO_CORE_DIR` and
-`PLATFORMIO_BUILD_DIR` pointing into `projekty/bt3d-glasses-test`.
+Build commands are in the [build guide](build-guide.md#program-the-esp32).
