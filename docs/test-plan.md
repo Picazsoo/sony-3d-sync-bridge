@@ -13,6 +13,27 @@ Proves the ESP32 + 3DSP chain with your glasses.
 
 Do SSG-5100GB first, then TDG-BT500A.
 
+### Result: SSG-5100GB works (2026-12-25)
+
+ESP32-D0WD-V3 (4 MB, COM3) with the prebuilt `esp32_hci_bridge_merged.bin` from upstream release
+`sms-v1.1.0`. PlatformIO is not needed for this step:
+`python -m esptool --chip esp32 --port COM3 write-flash 0x0 esp32_hci_bridge_merged.bin`.
+`bt3dd.py check` accepted every command.
+
+A plain alternation is hard to judge by eye, so the test swapped which lens is open almost all the
+time, every 2 s (offsets in us):
+
+| Pair rate | Left clear (L open/close, R open/close) | Right clear | Seen by eye |
+|---|---|---|---|
+| 32 Hz | 600/29400, 30000/30500 | 600/1100, 1700/30500 | one lens dark, the other flickers, then swapped |
+| 120 Hz | 300/7200, 7500/7800 | 300/600, 900/7800 | "it works" (then 4 s of normal alternation) |
+
+So the glasses accept the projector's expected 8.33 ms pair period and follow window changes while
+running. Not measured: lens timing against the beacon, and long-term period drift.
+
+The scripts (`wink.py`, `wink120.py`), tools and a backup of the board's old contents are outside this
+repo, in `projekty/bt3d-glasses-test`, because they build on GPL-2.0 code.
+
 ## 2. Find the pins (multimeter)
 
 See [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md), section "Measuring safely".

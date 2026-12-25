@@ -15,7 +15,7 @@ Cheapest setup, about €25–35 in total.
 
 - **ESP32-WROOM** (original ESP32): the bridge itself, and a pulse-timing analyzer (`firmware/sync_capture`).
 - **Raspberry Pi**: host for PlatformIO and `bt3dd.py` during the glasses test.
-- **Samsung SSG-5100GB** glasses: first test target (same generation as the proven SSG-4100GB).
+- **Samsung SSG-5100GB** glasses: **work** with the ESP32 at 32 and 120 Hz pairs (2026-12-25).
 - **Sony TDG-BT500A** glasses: second test target (untested with any DIY emitter so far).
 
 Not suitable: ESP32-C3/S3/C6 (no Bluetooth Classic), Realtek RTL8761 dongles (empty beacons).
