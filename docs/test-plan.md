@@ -53,8 +53,17 @@ Expected if the port carries Sony IR tokens: bursts of 5 × 20 µs pulses, gaps 
 140/220/300/380 µs, tokens at 240 Hz. If it is a plain square wave instead, there will be
 edges but no bursts.
 
-## 4. Bridge firmware (next)
+## 4. Bridge firmware
 
-One ESP32: capture sync on GPIO27, estimate the period to a few ppm, run the 3DSP display
-role on the internal controller (VHCI), broadcast the beacon. Port the logic from
-`emitter/bt3dd.py` / `mister_bt3d.py`.
+`firmware/bridge`: locks to the rising edge on GPIO27 and broadcasts the shutter beacon. Same wiring as step 3.
+Defaults are a guess: left lens opens 2.5 ms after the rising edge, each lens open 5 ms.
+
+1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.
+2. Depth inside out: touch GPIO4 to GND once (swaps the eyes).
+3. Double image: hold GPIO25 (later) or GPIO32 (earlier) to GND, 0.25 ms per step.
+
+The settings are saved. Over serial (115200): `shift`, `width`, `swap`, `status`, `sim` (built-in 60 Hz test signal),
+and `wifi on` for a tuning page (not tried with glasses yet).
+
+Built with `PLATFORMIO_CORE_DIR` and
+`PLATFORMIO_BUILD_DIR` pointing into `projekty/bt3d-glasses-test`.
