@@ -20,7 +20,9 @@ SPIE 8288, fig. 12). Not yet confirmed on the HW40ES.
 Token lengths match the paper's table (380, 300, 540, 460 µs). Gap table from
 `emitter/rp2040/main.py` in MiSTer-3D-Shutter-Glasses (untested on real glasses there).
 
-At 240 Hz (HW40ES 3D), a left+right pair is 8.33 ms (120 Hz).
+The HW40ES sync port runs at one cycle per 16.68 ms (59.94 Hz) with 60 Hz content, see
+[hw40es-3d-sync-port.md](hw40es-3d-sync-port.md). If the panel shows L L R R at 240 Hz, that is one
+left+right pair per cycle, not the 8.33 ms (120 Hz) first assumed here.
 
 ## Bluetooth 3D Synchronization Profile (3DSP)
 

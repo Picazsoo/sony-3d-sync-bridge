@@ -24,7 +24,7 @@ with Samsung SSG-4100GB glasses.
 | 3D SYNC RJ-45 pinout | found in service manual, see [docs/hw40es-3d-sync-port.md](docs/hw40es-3d-sync-port.md) |
 | Shopping list | [docs/hardware.md](docs/hardware.md) |
 | Glasses test (ESP32, no projector) | SSG-5100GB **works** at 32 Hz and 120 Hz (2026-12-25), TDG-BT500A to do, see [docs/test-plan.md](docs/test-plan.md) |
-| Measure the sync signal on pin 4 | port measured (1.44 V average in 3D), waveform to do with [firmware/sync_capture_mpy](firmware/sync_capture_mpy) |
+| Measure the sync signal on pin 4 | **done** for 60 Hz content: plain 59.94 Hz square wave, see [docs/hw40es-3d-sync-port.md](docs/hw40es-3d-sync-port.md). 24p film to do |
 | Bridge firmware (sync in, 3DSP out, one ESP32) | not started |
 
 ## Repository layout

@@ -41,14 +41,33 @@ So pulling **pin 3 low should send the sync to the port**. The measurements belo
 | SYNC (pin 4), 3D playing, "3D SYNC Output" = Standard | 1.441 V average (DC range) |
 | SYNC (pin 4), 3D playing, "3D SYNC Output" = Option | 1.312 V average (DC range) |
 
-That is about 44 % and 40 % of 3.3 V. It suggests a plain left/right square wave rather than sparse
-20 µs Sony tokens, but only a capture can tell.
+## Captured waveform (2026-12-25, ESP32, about 60 Hz 3D content)
+
+SYNC is a **plain square wave, one cycle per 16.68 ms, with no Sony tokens on the wire** in either menu
+setting. The emitter makes the coded IR itself.
+
+| Setting | High | Low | Period | Frequency |
+|---|---|---|---|---|
+| Standard | 7.274 ms | 9.414 ms | 16.6835 ms | 59.939 Hz |
+| Option | 6.623 ms | 10.065 ms | 16.6835 ms | 59.939 Hz |
+
+- Switching Standard to Option (caught live in one capture) moves the rising edge about 0.77 ms later and the
+  falling edge about 0.12 ms later.
+- Each edge moves by up to about 15 us from cycle to cycle (steps of 7 to 8 us, 3.8 us rms). The average period
+  is steady to about 1 ppm between recordings, so a bridge should average many cycles.
+- The period is in ESP32 crystal time, which is also the Bluetooth clock's, so no conversion is needed.
+- The last Option capture ends with six missing pulses and then drifting edges, probably 3D being stopped.
+- Not known: which level is which eye, where the lenses should open relative to the edges, whether the panel
+  shows L L R R or L R L R within a cycle, and what the signal looks like with 24p films.
+
+Raw captures are outside the repo, in `projekty/bt3d-glasses-test/captures/2026-12-25-hw40es`
+(002 and 003 are Standard, 004 is Option).
 
 ## "3D SYNC Output" menu
 
 The projector's menu can switch the port's signal ([manual, page 42](https://www.manualsdir.com/manuals/444487/sony-vpl-hw40es.html?page=42)):
 **Standard** (default) suits the built-in transmitter and the TMR-PJ2, **Option** is for other transmitters.
-The averages differ slightly (see above); what each one outputs is not captured yet.
+Both send a plain square wave with slightly different edge positions (see above).
 
 ## Measuring safely
 
