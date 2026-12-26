@@ -118,3 +118,20 @@ Both send a plain square wave with slightly different edge positions, see [the s
 The 12 V supply is current-sensed, so power the ESP32 from USB, not from pins 1/2, at least at first.
 
 Wire colours for T568B and T568A cables are in the [build guide](build-guide.md#what-goes-where). Our own cable followed neither, so go by pin number.
+
+## Compared with the VPL-HW30ES
+
+Read from the VPL-HW30ES / HW30AES Service Manual (board QA, sheets 5-21 and 5-25, and board C). **Nobody has measured or tried it.**
+
+| | VPL-HW40ES | VPL-HW30ES / HW30AES |
+|---|---|---|
+| Connector and pinout | CN1000, table at the top of this page | the same, down to the part number of the jack |
+| DET (pin 3) | 1 kΩ pull-up to 3.3 V, low switches the 12 V on | the same circuit, so about 200 Ω to GND should work |
+| 12 V on pins 1 and 2 | switched, current-sensed | the same circuit |
+| Source of SYNC (pin 4) | output `GLS_CTRL` of the CXD4730GB on board C | the same chip and pin, the same sheet |
+| Path of SYNC to the port | through 100 Ω and the switch that selects the built-in or the external emitter | direct. There is no built-in emitter and no switch |
+
+The pinout and voltages should therefore match. The waveform is made by the chip and its software, so it can still differ: check pin 4
+with the multimeter and set the lens timing and eye order by eye. The HW30ES
+[user manual](https://www.manualsdir.com/manuals/441617/sony-vpl-hw30es-vpl-hw30aes.html?page=28) says to connect the emitter before
+switching the projector on, or it will not be recognised.

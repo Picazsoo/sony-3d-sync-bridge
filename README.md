@@ -20,18 +20,18 @@ HW40ES 3D SYNC port (RJ45, pin 4)  ──►  ESP32  ──►  Bluetooth 3D bro
 ## Which projectors
 
 **Only the VPL-HW40ES has been measured and tested.** The others are listed because Sony's specifications or manuals, or an accessory
-maker, show the same kind of port. That doesn't prove the same pinout or signal.
+maker, show the same kind of port. Except for the HW30ES, the pinout has not been compared, and none of their signals has been measured.
 
 | Projector | RJ45 3D sync port | Expectation |
 |---|---|---|
 | **VPL-HW40ES** | yes | **works** |
+| VPL-HW30ES, HW30AES | [yes](https://www.sony.co.uk/electronics/support/projectors-vpl-series/vpl-hw30es/specifications) | should work: by its service manual the [port circuit is the same](docs/hw40es-3d-sync-port.md#compared-with-the-vpl-hw30es). It has no built-in emitter, so 3D always needs an external one |
 | VPL-HW50ES | [yes](https://www.sony.co.uk/electronics/support/projectors-vpl-series/vpl-hw50es/specifications) | should work: takes the same Sony TMR-PJ2 emitter as the HW40ES |
 | VPL-HW55ES | [yes](https://pro.sony/s3/cms-static-content/file/24/1237492923024.pdf) | should work, same emitter |
 | VPL-VW95ES | [yes](https://www.sony.co.uk/electronics/support/televisions-projectors-projectors/vpl-vw95es/specifications) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
 | VPL-VW1000ES | [yes](https://www.sony.co.uk/electronics/support/televisions-projectors-projectors/vpl-vw1000es/specifications) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
 | VPL-VW1100ES | yes: [a 3D SYNC port](https://www.projectorcentral.com/pdf/projector_manual_7843.pdf), RJ45 going by a [third-party cable](https://www.hi-shock.de/en/rj45/3-pin-cable-for-sony-hw40-hw55-vw1100) | should work: same emitter and the same "3D SYNC Output" menu |
 | VPL-GT100 | [yes](https://pdf.myprojectorlamps.com/projector-manuals/pdf/SONY/VPL-GT100.pdf) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
-| VPL-HW30ES, HW30AES | [yes](https://www.sony.co.uk/electronics/support/projectors-vpl-series/vpl-hw30es/specifications) | may work: Sony names the older TMR-PJ1 emitter for it |
 | VPL-HW35ES, HW58ES | not confirmed | may work: sister models of the HW40ES and HW55ES |
 | VPL-VW350ES, VW675ES | connector type not confirmed | unknown |
 | VPL-HW45ES, HW65ES | no, their RJ45 is a **network** port | **no**. They have a built-in radio transmitter for RF glasses |
