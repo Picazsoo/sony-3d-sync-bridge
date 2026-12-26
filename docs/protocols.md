@@ -40,7 +40,7 @@ left+right pair per cycle, not the 8.33 ms (120 Hz) first assumed here.
 
 | Bytes | Field |
 |---|---|
-| 0–3 | Bluetooth clock (28 bits, 312.5 µs ticks) at the frame sync rising edge |
+| 0–3 | Bluetooth clock at the frame sync rising edge. The profile says 28 bits of 312.5 µs ticks; with an ESP32 the glasses need 625 µs slots, see below |
 | 4–5 | clock phase, µs (0–312) |
 | 6–7 | left open offset, µs from sync (`0xFFFF` = 2D, both lenses open) |
 | 8–9 | left close offset |
@@ -58,7 +58,8 @@ HCI commands: `Write_Class_of_Device`, `Write_Extended_Inquiry_Response`, `Write
 - Glasses **free-run** on the announced period. The period must match the real source to a few ppm, otherwise the picture rolls between correct and swapped eyes.
 - Pair periods above ~32.7 ms fail (not an issue at 16.68 ms).
 - ESP32 `Read_Clock` returns 625 µs units, not 312.5 µs.
-- Announce a sync instant that lags real time by whole periods (their `slag=0.5` trick), otherwise the right lens misbehaves.
+- Upstream announces a sync instant that lags real time by whole periods (`slag=0.5`), otherwise the right lens misbehaves.
+- Our explanation (SSG-5100GB, 2026-12-26): put the instant in 625 µs slots, the unit of `Read_Clock`. In 312.5 µs ticks a recent instant left both lenses black, and the half-speed lag only hides that: the lenses run, but at a phase that differs for every new grid. In slots no lag is needed, and the glasses follow a new instant while connected.
 - Disabling CSB while running asserts the ESP32 controller: reset instead.
 - Sync train timeout: 1 hour works, the spec maximum does not.
 

@@ -245,6 +245,7 @@ static void command(String s) {
     use_pin(SIM_PIN); lamp_set(); Serial.printf("lamp test at %d Hz\n", sim_hz);
   }
   else if (s.startsWith("lamp ") && lamp) { lamp_at = s.substring(5).toInt(); lamp_set(); Serial.printf("lamp moved %d us\n", lamp_at); }
+  else if (s == "fresh") { set_.fresh = !set_.fresh; Serial.printf("fresh %d\n", set_.fresh); }
   else if (s == "gap" && lamp) { ledc_timer_pause(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); gap_end = millis() + 3007; Serial.println("signal gap"); }
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
   else if (s == "real") { lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }

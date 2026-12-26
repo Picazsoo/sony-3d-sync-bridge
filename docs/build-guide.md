@@ -8,7 +8,8 @@ The VPL-HW40ES only drives infrared 3D glasses. The bridge plugs into the projec
 left/right timing and broadcasts it over Bluetooth to standard "Full HD 3D" glasses. The projector is not modified.
 
 Tested: a 3D Blu-ray with Samsung SSG-5100GB glasses looked perfect with the default lens timing,
-except that the eyes were exchanged. The fix is being tested, see [test-plan.md](test-plan.md).
+except that the eyes could be exchanged from one start to the next. That is fixed and passed the desk test; the
+projector test is still due, see [test-plan.md](test-plan.md).
 
 While the cable is plugged in, the projector treats the bridge as Sony's external emitter and **switches off its
 built-in infrared**. Unplugging the cable brings it back.
@@ -115,8 +116,9 @@ instead of the projector, `real` goes back. `wifi on` opens a tuning page, but t
 3. **Bluetooth out.** The ESP32 poses as a 3D display (Bluetooth 3D Synchronization Profile). Every 80 ms it
    broadcasts a 17-byte beacon: a reference instant on the Bluetooth clock, the four lens times and the period. The
    glasses run on that schedule by themselves between beacons.
-4. **Staying in step.** Glasses may ignore a moved reference instant but follow moved lens times at once. So the
-   reference stays on a fixed grid and only the lens times track the projector.
+4. **Staying in step.** Within one run of the signal the reference stays on a fixed grid and only the lens times track
+   the projector. After an interruption or a new video mode a new grid starts. The reference's clock field counts 625 us
+   slots; with 312.5 us ticks, as the profile describes it, the lenses ran at a random phase.
 5. **Slow content.** Glasses fail above about 32.7 ms per pair, so slower sync is announced at a multiple of its rate.
 
 The port's details are in [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md), the Bluetooth and Sony IR protocols in
@@ -134,7 +136,7 @@ The port's details are in [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md), the 
 
 ## Not tested yet
 
-- The second eye order fix. The first one made no visible difference
+- The timing fix on the projector, and with it which eye the projector shows first
 - A whole film, to see that the picture stays steady (simulated for one hour)
 - Two pairs at once, and the Sony TDG-BT500A
 - The port's waveform with film content. The recordings are from a 60 Hz side-by-side picture

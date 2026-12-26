@@ -111,6 +111,7 @@ struct Settings {
   int32_t shift = 2500;      // the first lens opens this long after the rising edge
   int32_t width = 5000;      // each lens is open for this long
   bool swap = true;          // true = right lens first after the rising edge, not yet confirmed on the HW40ES
+  bool fresh = true;         // true = start a new, centred grid after every interruption (full lens time)
 };
 
 // The 17-byte shutter beacon of the 3D Synchronization Profile's Reference Protocol.
@@ -158,7 +159,7 @@ class Shutter {
     // describes the left lens in the left fields.
     double want = s.edge() + c.offset() + set.shift + (set.swap ? p / 2 : 0);
 
-    if (pa_ == 0 || fabs(p - pa_) > 3.0) {                   // first signal, or another video mode
+    if (pa_ == 0 || fabs(p - pa_) > 3.0 || (set.fresh && !on_)) {                   // first signal, or another video mode
       pa_ = quant(p); grid_ = want - (p / 2 - w) / 2; grids++; on_ = false;
     }
     if (!on_) { on_ = true; t_period_ = T; }                 // a fresh lock's period is still rough: keep the known one

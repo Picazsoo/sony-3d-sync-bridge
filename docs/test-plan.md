@@ -64,16 +64,21 @@ Defaults: one lens opens 2.5 ms after the rising edge, the other half a cycle la
 **Result (2026-12-26):** works with a 3D Blu-ray and the SSG-5100GB. The first try had the left lens first and the eyes
 were flipped; wearing the glasses back to front gave a perfect picture.
 
-**Eye order, open:** exchanging the lens times inside the beacon (right lens listed first) still looked flipped, although
-the board was running that setting. One explanation is that the glasses always expect the left lens first. The firmware now
-always lists the left lens first and exchanges the eyes by moving the timing half a cycle. If the order still comes out
-wrong, or changes between starts, the cause is something else, such as the clock phase at start-up.
+**Random eye order, found and fixed 2026-12-26.** On the projector five sessions gave right, right, probably inverted, heavy
+crosstalk, probably inverted. The desk test `lamp48` (the LED flashes only while the left lens should be open; see the top
+of `firmware/bridge/src/main.cpp`) showed the same without a projector: each interruption of the signal moved the phase,
+and reconnecting the glasses did not help. Cause: the beacon's clock field was filled in 312.5 us ticks, but the glasses
+behave as if it counts 625 us slots. That also explains why both lenses went black when the announced instant was recent.
 
-Result on 2026-12-26 (3D Blu-ray, 47.95 Hz): five sessions gave right, right, probably inverted, heavy crosstalk, probably
-inverted. So the lens phase differs between sessions, and exchanging the eyes is not the cure. Suspects, neither proven:
-the glasses handle the announced instant badly once it is old (its age grows with the board's uptime), or they keep their
-old phase when the signal is interrupted and the bridge starts a new grid. The `lamp48` desk test shows the phase without
-a projector: the LED flashes only while the left lens should be open; see the top of `firmware/bridge/src/main.cpp`.
+Desk results with the slots, SSG-5100GB, "left eye sees the LED, right eye does not" every time:
+
+| Firmware | Steps |
+|---|---|
+| one grid kept for good | connected; after interruption 1; after interruption 2 |
+| new grid after each interruption (in use, no dimming) | connected; after interruption 1; after interruption 2; after changing 48 to 60 Hz |
+
+**Next, on the projector:** the eye order seen before this fix was chance, so the default (`swap 1`) may be wrong. If the
+depth is inside out, swap once with GPIO4; it must then stay right across restarts, pauses and menus.
 
 1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.
 2. Depth inside out: touch GPIO4 to GND once (swaps the eyes).

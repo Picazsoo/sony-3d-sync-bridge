@@ -25,10 +25,10 @@ struct Glasses {
   double left_open(double T) const { return sync + floor((T - sync) / period) * period + b.lo; }
 };
 
-static void run(const char *name, double period, double ppm_per_hour, double hours, bool swap, int shift, bool gaps = false) {
+static void run(const char *name, double period, double ppm_per_hour, double hours, bool swap, int shift, bool gaps = false, bool fresh = false) {
   printf("%s\n", name);
   srand(7);
-  SyncLock *s = new SyncLock; BtClock c; Shutter sh; Settings set; set.swap = swap; set.shift = shift;
+  SyncLock *s = new SyncLock; BtClock c; Shutter sh; Settings set; set.swap = swap; set.shift = shift; set.fresh = fresh;
   Glasses g[2]; g[0].freerun = false; g[1].freerun = true;
   const double off = 123456789.3;
   double edge = 5000, next_clk = 0, next_b = 0, worst[2] = {0, 0}; int seen = 0, blank = 0, ngap = 0; double next_gap = 40e6, quiet = 20e6, thin = 1e9;
@@ -70,9 +70,9 @@ static void run(const char *name, double period, double ppm_per_hour, double hou
   }
   CHECK(fabs(s->period() - period * (1 + ppm_per_hour * 1e-6 * hours)) < period * 1e-6, "period %.4f us", s->period());
   CHECK(worst[0] < 120, "lens error, glasses following every beacon: %.0f us worst", worst[0]);
-  CHECK(worst[1] < 120, "lens error, free-running glasses: %.0f us worst", worst[1]);
-  CHECK(blank == 0 && sh.grids == 1, "%d of %d beacons blank when locked, %d grid", blank, seen + blank, sh.grids);
-  CHECK(thin > 2350, "%d interruptions, lenses open for at least %.0f of 5000 us", ngap, thin);
+  if (!fresh) CHECK(worst[1] < 120, "lens error, free-running glasses: %.0f us worst", worst[1]);
+  CHECK(blank == 0 && sh.grids == (fresh ? ngap + 1 : 1), "%d of %d beacons blank when locked, %d grid", blank, seen + blank, sh.grids);
+  CHECK(thin > (fresh ? 4999 : 2350), "%d interruptions, lenses open for at least %.0f of 5000 us", ngap, thin);
   CHECK(c.conflicts == 0, "Bluetooth clock +-%.0f us, no conflicts", c.spread() / 2);
   delete s;
 }
@@ -83,6 +83,7 @@ int main(int argc, char **argv) {
   run("48 Hz pairs", 20854.2, 1, 0.2, false, 16000);
   run("48 Hz pairs, interrupted every 40 s", 20854.2, 1, 1, true, 2500, true);
   run("60 Hz pairs, interrupted every 40 s", 16683.522, 1, 1, false, 2500, true);
+  run("48 Hz pairs, interrupted every 40 s, new grid each time", 20854.2, 1, 1, true, 2500, true, true);
   run("24 Hz pairs (announced at double rate)", 41708.3, 0, 0.2, false, 1000);
   for (int a = 1; a < argc; a++) {
     FILE *f = fopen(argv[a], "rb"); if (!f) { CHECK(false, "cannot open %s", argv[a]); continue; }
