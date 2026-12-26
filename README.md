@@ -12,6 +12,7 @@ HW40ES 3D SYNC port (RJ45, pin 4)  ──►  ESP32  ──►  Bluetooth 3D bro
 **It works:** 3D Blu-rays play with Samsung SSG-5100GB glasses. They sync quickly and stay in step across restarts.
 
 **To build one, follow the [build guide](docs/build-guide.md):** two resistors, a network cable and an ESP32 board.
+The [perfboard page](docs/perfboard.md) shows a simple soldered version hole by hole.
 
 > [!WARNING]
 > The 3D SYNC port looks like a network socket but is not one. **Pins 1 and 2 carry about 12.9 V**, which destroys an
@@ -63,6 +64,7 @@ C6 and the other newer chips have no Bluetooth Classic and **cannot work**. See 
 ## What is where
 
 - `docs/build-guide.md` how to build, program and use it, and how it works
+- `docs/perfboard.md` a simple soldered version, hole by hole
 - `docs/hw40es-3d-sync-port.md` the projector port: pinout, voltages, waveform
 - `docs/protocols.md` Bluetooth 3D and Sony infrared protocols
 - `docs/hardware.md` which glasses should work

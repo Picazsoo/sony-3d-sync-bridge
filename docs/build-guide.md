@@ -30,7 +30,7 @@ Only the D1 mini type has been tried; the others have the same chip and the same
 | Network cable with an RJ45 plug, all 8 wires connected | cut one end off, or keep it whole and use an RJ45 screw-terminal breakout, which prints the pin numbers |
 | **1 kΩ** resistor | in series with SYNC, protects the ESP32 |
 | **200 Ω** resistor (220 Ω is more common and should do as well, but is not tried) | from DET to GND, tells the projector that an emitter is attached. **1 kΩ does not work here** |
-| Breadboard and jumper wires, or perfboard | |
+| Breadboard and jumper wires, or perfboard | the [perfboard page](perfboard.md) shows a soldered layout hole by hole |
 | USB charger and data cable | power and programming |
 | Multimeter | to check the cable before connecting anything |
 
