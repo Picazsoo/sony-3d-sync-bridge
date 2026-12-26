@@ -49,7 +49,7 @@ static void run(const char *name, double period, double ppm_per_hour, double hou
       for (auto &x : g) x.hear(b, T);
       if (t > 20e6) {
         if (b.lo == 0xFFFF) { blank++; continue; }
-        uint16_t a1 = std::min(b.lo, b.ro), a2 = std::min(b.lc, b.rc), b1 = std::max(b.lo, b.ro), b2 = std::max(b.lc, b.rc);
+        uint16_t a1 = b.lo, a2 = b.lc, b1 = b.ro, b2 = b.rc;       // left lens always first
         if (!(a1 < a2 && a2 < b1 && b1 < b2 && b2 < b.period && b.phase <= 313)) { CHECK(false, "bad beacon order at %.0f s", t / 1e6); delete s; return; }
         // edge is the next true one; the mean of the simulated jitter is 9.5 us
         int div = 1; while (period / div > 32000) div++;

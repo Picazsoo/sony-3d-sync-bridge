@@ -138,6 +138,7 @@ static Shutter shutter;
 static Settings set_;
 static Preferences prefs;
 static uint32_t save_at = 0, beacons = 0;
+static double seen_period = 0;                          // last projector signal, kept in flash for reading later
 static bool bt_ok = false;
 
 static void changed() {
@@ -249,7 +250,9 @@ void setup() {
   set_.shift = prefs.getInt("shift", set_.shift);
   set_.width = prefs.getInt("width", set_.width);
   set_.swap = prefs.getBool("swap", set_.swap);
+  seen_period = prefs.getDouble("period", 0);
   Serial.println("\nHW40ES 3D bridge");
+  if (seen_period > 0) Serial.printf("last projector signal: %.3f us = %.4f Hz\n", seen_period, 1e6 / seen_period);
   bt_ok = bt_start();
   use_pin(SYNC_PIN);
   web.on("/", HTTP_GET, []() { wifi_used = millis(); web.send_P(200, "text/html", PAGE); });
@@ -308,6 +311,10 @@ void loop() {
     save_at = 0;
     prefs.putInt("shift", set_.shift); prefs.putInt("width", set_.width); prefs.putBool("swap", set_.swap);
     Serial.println("saved");
+  }
+  if (sync_pin == SYNC_PIN && lock_.locked(now) && lock_.count() == SyncLock::N && fabs(lock_.period() - seen_period) > 5) {
+    seen_period = lock_.period();
+    prefs.putDouble("period", seen_period);
   }
   if ((int32_t)(ms - next_status) >= 0) { next_status = ms + 5000; status(); }
   digitalWrite(LED_PIN, lock_.locked(now) ? HIGH : (ms / 700) & 1);

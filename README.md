@@ -2,7 +2,8 @@
 
 An ESP32 that lets Bluetooth 3D glasses work with the Sony VPL-HW40ES projector, which only drives infrared ones.
 
-**It works:** a 3D Blu-ray with Samsung SSG-5100GB glasses looked perfect on 26 December 2026.
+**It works:** a 3D Blu-ray with Samsung SSG-5100GB glasses looked perfect on 26 December 2026,
+except that the eyes are exchanged. The second fix for that is not confirmed yet.
 
 ```
 HW40ES 3D SYNC port (RJ-45, pin 4)  ──►  ESP32-WROOM  ──►  Bluetooth 3D broadcast  ──►  any number of glasses
@@ -17,7 +18,7 @@ Pins 1 and 2 of the port carry 12.9 V, so read the wiring section before connect
 |---|---|
 | Glasses driven by the ESP32 alone | works (SSG-5100GB) |
 | Projector sync port | pinout, voltages and 60 Hz waveform measured |
-| Bridge | works with a 3D Blu-ray. Corrected eye order still to be confirmed with the glasses worn normally |
+| Bridge | works with a 3D Blu-ray. Eyes exchanged: first fix had no effect, second one to be tested |
 | Sony TDG-BT500A, two pairs at once, a whole film | not tested yet |
 | Infrared output for the Sony IR glasses | not started |
 

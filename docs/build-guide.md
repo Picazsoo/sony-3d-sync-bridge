@@ -7,7 +7,8 @@ What we built, how it works, and how to build it again. Built and tested on 25 a
 The VPL-HW40ES only drives infrared 3D glasses. The bridge plugs into the projector's **3D SYNC** port, reads the
 left/right timing and broadcasts it over Bluetooth to standard "Full HD 3D" glasses. The projector is not modified.
 
-Tested: a 3D Blu-ray with Samsung SSG-5100GB glasses looked perfect with the default lens timing.
+Tested: a 3D Blu-ray with Samsung SSG-5100GB glasses looked perfect with the default lens timing,
+except that the eyes were exchanged. The fix is being tested, see [test-plan.md](test-plan.md).
 
 While the cable is plugged in, the projector treats the bridge as Sony's external emitter and **switches off its
 built-in infrared**. Unplugging the cable brings it back.
@@ -93,7 +94,7 @@ their number. We have only run one pair so far.
 
 ### Adjusting
 
-The defaults needed no tuning. If another setup does:
+The default timing needed no tuning. If another setup does:
 
 | What you see | Touch to GND with a jumper wire | Serial command (115200 baud) |
 |---|---|---|
@@ -109,8 +110,8 @@ instead of the projector, `real` goes back. `wifi on` opens a tuning page, but t
 1. **Sync in.** The port carries a plain square wave, one cycle per left+right pair: 59.94 Hz with 60 Hz content,
    high for 7.27 ms and low for 9.41 ms on Standard. The firmware timestamps rising edges and fits a line through the
    last 512 of them. That averages out the projector's jitter and gives the period to well under 1 ppm.
-2. **Lens timing.** The right lens opens 2.5 ms after the rising edge and the left lens half a cycle later, each for
-   5 ms.
+2. **Lens timing.** One lens opens 2.5 ms after the rising edge and the other half a cycle later, each for 5 ms. Swapping the
+   eyes moves both by half a cycle.
 3. **Bluetooth out.** The ESP32 poses as a 3D display (Bluetooth 3D Synchronization Profile). Every 80 ms it
    broadcasts a 17-byte beacon: a reference instant on the Bluetooth clock, the four lens times and the period. The
    glasses run on that schedule by themselves between beacons.
@@ -129,11 +130,11 @@ The port's details are in [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md), the 
 3. Recorded the sync signal with the ESP32 itself. It turned out to be a simple 60 Hz square wave, not the coded
    pulses or 120 Hz we expected.
 4. Wrote the bridge, tested its timing on those recordings, and tried it on the projector. Only the eye order was
-   wrong. Wearing the glasses back to front proved it, and the default is now exchanged.
+   wrong: the picture was right with the glasses worn back to front.
 
 ## Not tested yet
 
-- The corrected eye order with the glasses worn normally
+- The second eye order fix. The first one made no visible difference
 - A whole film, to see that the picture stays steady (simulated for one hour)
 - Two pairs at once, and the Sony TDG-BT500A
 - The port's waveform with film content. The recordings are from a 60 Hz side-by-side picture

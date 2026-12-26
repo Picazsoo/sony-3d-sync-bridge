@@ -109,7 +109,7 @@ class BtClock {
 struct Settings {
   int32_t shift = 2500;      // the first lens opens this long after the rising edge
   int32_t width = 5000;      // each lens is open for this long
-  bool swap = true;          // true = right lens first after the rising edge, as the HW40ES needs
+  bool swap = true;          // true = right lens first after the rising edge, not yet confirmed on the HW40ES
 };
 
 // The 17-byte shutter beacon of the 3D Synchronization Profile's Reference Protocol.
@@ -144,7 +144,9 @@ class Shutter {
     double w = set.width, wmax = p / 2 - 400;
     if (w > wmax) w = wmax;
     double room = (p / 2 - w) / 2;                           // offsets of the left window: room +- (room - 100)
-    double want = s.edge() + c.offset() + set.shift;         // BT time at which the left lens opens
+    // BT time at which the left lens opens. Exchanging the eyes moves everything by half a cycle, so the beacon always
+    // lists the left lens first: the first attempt, a beacon with the right lens first, did not change what was seen.
+    double want = s.edge() + c.offset() + set.shift + (set.swap ? p / 2 : 0);
 
     if (on_ && fabs(p - pa_) > 3.0) on_ = false;             // another video mode
     if (!on_) {
@@ -173,8 +175,7 @@ class Shutter {
     b.phase = (uint16_t)lround(ref - ticks * 312.5);
     uint16_t l1 = (uint16_t)lround(lo), l2 = (uint16_t)lround(lo + w);
     uint16_t r1 = (uint16_t)lround(lo + pa_ / 2), r2 = (uint16_t)lround(lo + pa_ / 2 + w);
-    b.lo = set.swap ? r1 : l1; b.lc = set.swap ? r2 : l2;
-    b.ro = set.swap ? l1 : r1; b.rc = set.swap ? l2 : r2;
+    b.lo = l1; b.lc = l2; b.ro = r1; b.rc = r2;
     b.period = (uint16_t)floor(pa_);
     b.frac = (uint8_t)lround((pa_ - floor(pa_)) * 256);
     return b;
