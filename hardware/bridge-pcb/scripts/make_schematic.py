@@ -37,11 +37,12 @@ NPN = ('Transistor_BJT', 'MMBT3904'); S23 = 'Package_TO_SOT_SMD:SOT-23'
 # ref, symbol, value, footprint, x, y, manufacturer, part number, LCSC number, {pin: net}
 PARTS = [
  ('J1', ('Connector', 'USB_C_Receptacle_USB2.0_16P'), 'USB-C', 'Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12', 40, 55, 'Korean Hroparts', 'TYPE-C-31-M-12', 'C165948',
-  {'A1': G, 'A4': V5, 'A5': 'CC1', 'B5': 'CC2', 'A6': 'USB_DP', 'B6': 'USB_DP', 'A7': 'USB_DM', 'B7': 'USB_DM', 'SH': G}),
+  {'A1': G, 'A4': 'VBUS', 'A5': 'CC1', 'B5': 'CC2', 'A6': 'USB_DP', 'B6': 'USB_DP', 'A7': 'USB_DM', 'B7': 'USB_DM', 'SH': G}),
  ('R3', R, '5.1k', FR, 85, 45, 'UNI-ROYAL', '0603WAF5101T5E', 'C23186', {'1': 'CC1', '2': G}),
  ('R4', R, '5.1k', FR, 100, 45, 'UNI-ROYAL', '0603WAF5101T5E', 'C23186', {'1': 'CC2', '2': G}),
  ('D1', ('Power_Protection', 'USBLC6-2SC6'), 'USBLC6-2SC6', 'Package_TO_SOT_SMD:SOT-23-6', 92, 75, 'STMicroelectronics', 'USBLC6-2SC6', 'C7519',
-  {'1': 'USB_DP', '6': 'USB_DP', '3': 'USB_DM', '4': 'USB_DM', '5': V5, '2': G}),
+  {'1': 'USB_DP', '6': 'USB_DP', '3': 'USB_DM', '4': 'USB_DM', '5': 'VBUS', '2': G}),
+ ('F1', ('Device', 'Polyfuse'), '0.75A', 'Fuse:Fuse_1206_3216Metric', 110, 75, 'PTTC', 'SMD1206B075TF/16', 'C269118', {'1': 'VBUS', '2': V5}),
  ('U3', ('Regulator_Linear', 'AP2112K-3.3'), 'AP2112K-3.3', 'Package_TO_SOT_SMD:SOT-23-5', 50, 110, 'Diodes Incorporated', 'AP2112K-3.3TRG1', 'C51118',
   {'1': V5, '3': V5, '2': G, '5': V3}),
  ('C1', C, '10uF', FC, 25, 112, 'Samsung', 'CL10A106KP8NNNC', 'C19702', {'1': V5, '2': G}),
@@ -73,6 +74,7 @@ PARTS = [
  ('D3', ('Device', 'LED'), 'LOCK blue', 'LED_SMD:LED_0603_1608Metric', 275, 165, 'XINGLIGHT', 'XL-1608UBC-04', 'C965807', {'2': 'LED_A', '1': G}),
  ('J3', ('Connector_Generic', 'Conn_01x06'), 'EXT', 'Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical', 355, 165, '', '', '',
   {'1': V3, '2': G, '3': 'IO25', '4': 'IO32', '5': 'IO26', '6': V5}),
+ *[('TP%d' % (i + 1), ('Connector', 'TestPoint'), n, 'TestPoint:TestPoint_Pad_D1.5mm', 250 + 15 * i, 200, '', '', '', {'1': n}) for i, n in enumerate(('SYNC', 'EN', 'U0TXD', 'U0RXD'))],
  ('#FLG01', ('power', 'PWR_FLAG'), 'PWR_FLAG', '', 25, 90, '', '', '', {'1': V5}),
  ('#FLG02', ('power', 'PWR_FLAG'), 'PWR_FLAG', '', 45, 90, '', '', '', {'1': G}),
 ]
@@ -89,9 +91,9 @@ for ref, (lib, name), value, fp, x, y, mfr, mpn, lcsc, nets in PARTS:
     x, y = snap(x), snap(y); pins = libs[lib, name][1]; seen = {}
     dnp = ref == 'J3'; flag = ref[0] == '#'
     top = max(p[2] for p in pins)
-    side = name in ('R', 'C')
+    side = name in ('R', 'C', 'Polyfuse'); nobom = dnp or flag or name == 'TestPoint'
     body.append('(symbol (lib_id "%s:%s") (at %.2f %.2f 0) (unit 1) (exclude_from_sim no) (in_bom %s) (on_board yes) (dnp %s) (uuid "%s")' %
-                (lib, name, x, y, 'no' if dnp or flag else 'yes', 'yes' if dnp else 'no', uid(ref)))
+                (lib, name, x, y, 'no' if nobom else 'yes', 'yes' if dnp else 'no', uid(ref)))
     tx, ty = (x + 5, y - 1) if side else (x, y - top - 7 if name not in ('SW_Push', 'LED') else y - 6)
     body += [prop('Reference', ref, tx, ty, flag), prop('Value', value, tx if not side else tx + 1, ty + 2.54), prop('Footprint', fp, x, y, True)]
     if lcsc: body += [prop('Manufacturer', mfr, x, y, True), prop('MPN', mpn, x, y, True), prop('LCSC', lcsc, x, y, True)]
@@ -116,7 +118,7 @@ for ref, (lib, name), value, fp, x, y, mfr, mpn, lcsc, nets in PARTS:
                     (seen[at], *end, rot, 'right' if rot in (180, 270) else 'left', uid(ref, num, 'l')))
 for i, (x, y, t) in enumerate(NOTES):
     body.append('(text "%s" (exclude_from_sim no) (at %d %d 0) (effects (font (size 2 2) bold) (justify left)) (uuid "%s"))' % (t, x, y, uid('note', i)))
-sch = '(kicad_sch (version 20250114) (generator "make_schematic") (generator_version "9.0") (uuid "%s") (paper "A3")\n(title_block (title "HW40ES 3D sync to Bluetooth bridge") (date "2026-12-26") (rev "1"))\n(lib_symbols\n%s)\n%s\n(sheet_instances (path "/" (page "1")))\n(embedded_fonts no))\n' % (
+sch = '(kicad_sch (version 20250114) (generator "make_schematic") (generator_version "9.0") (uuid "%s") (paper "A3")\n(title_block (title "HW40ES 3D sync to Bluetooth bridge") (date "2026-12-26") (rev "2"))\n(lib_symbols\n%s)\n%s\n(sheet_instances (path "/" (page "1")))\n(embedded_fonts no))\n' % (
     ROOT, '\n'.join(v[0] for v in libs.values()), '\n'.join(body))
 open(os.path.join(OUT, 'bridge.kicad_sch'), 'w', encoding='utf-8', newline='\n').write(sch)
 print('parts', sum(p[0][0] != '#' for p in PARTS))

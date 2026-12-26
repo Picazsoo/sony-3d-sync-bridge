@@ -1,4 +1,4 @@
-# Bridge board (rev 1)
+# Bridge board (rev 2)
 
 One factory-made board that replaces the ESP32 dev board and the breadboard: ESP32-WROOM-32E module soldered on, USB-C for power and programming, RJ45 socket for the projector's 3D SYNC port. 64 x 36 mm, two layers, all parts on top. **Not built or tested yet.**
 
@@ -11,9 +11,12 @@ One factory-made board that replaces the ESP32 dev board and the breadboard: ESP
 | SWAP EYES | Hold/press for GPIO4 to GND, same as on the breadboard |
 | RESET, BOOT | Rarely needed; programming over USB resets the board by itself |
 | LOCK | Blue status light, GPIO2 |
+| SYNC, EN, TX, RX pads | Bare test pads for a multimeter or logic analyser |
 | Six holes, not fitted | 3V3, GND, GPIO25 (later), GPIO32 (earlier), GPIO26 (kept for IR), 5V |
 
-The wiring to the ESP32 is the same as on the breadboard (sync on GPIO27 through 1 kOhm, 200 Ohm from pin 3 to GND), so the firmware runs unchanged. Added: protection diodes on the sync and USB lines.
+The wiring to the ESP32 is the same as on the breadboard (sync on GPIO27 through 1 kOhm, 200 Ohm from pin 3 to GND), so the firmware runs unchanged. Added: protection diodes on the sync and USB lines, and a 0.75 A resettable fuse on the USB power.
+
+Rev 2 (2026-12-26) added the fuse and the test pads. Nothing else changed in the circuit.
 
 ## Ordering
 
@@ -27,7 +30,7 @@ Everything is in `order/`. Board settings: 2 layers, 1.6 mm, any colour, cheapes
 
 Before paying:
 
-1. All 21 parts must be found and in stock.
+1. All 20 different parts must be found and in stock.
 2. In JLCPCB's placement preview, check that U1's antenna points to the bare end of the board, that pin 1 of U1, U2, U3, D1, D2, Q1, Q2 is at the small white triangle, that the USB and RJ45 openings face the board edges, and that D3's cathode is at the closed end of its outline. The turns in the file come from a published list and are not confirmed by the factory.
 3. Order the smallest batch.
 

@@ -1,5 +1,5 @@
 (kicad_sch (version 20250114) (generator "make_schematic") (generator_version "9.0") (uuid "fc14f0b9-0f22-5c89-9845-e5354e312c42") (paper "A3")
-(title_block (title "HW40ES 3D sync to Bluetooth bridge") (date "2026-12-26") (rev "1"))
+(title_block (title "HW40ES 3D sync to Bluetooth bridge") (date "2026-12-26") (rev "2"))
 (lib_symbols
 (symbol "Connector:USB_C_Receptacle_USB2.0_16P"
 		(pin_names
@@ -1307,6 +1307,171 @@
 					)
 				)
 				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Device:Polyfuse"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "F"
+			(at -2.54 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Polyfuse"
+			(at 2.54 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 1.27 -5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resettable fuse, polymeric positive temperature coefficient"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "resettable fuse PTC PPTC polyfuse polyswitch"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "*polyfuse* *PTC*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Polyfuse_0_1"
+			(polyline
+				(pts
+					(xy -1.524 2.54) (xy -1.524 1.524) (xy 1.524 -1.524) (xy 1.524 -2.54)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -0.762 2.54)
+				(end 0.762 -2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0 2.54) (xy 0 -2.54)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "Polyfuse_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -4393,6 +4558,129 @@
 		)
 		(embedded_fonts no)
 	)
+(symbol "Connector:TestPoint"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0.762)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "TP"
+			(at 0 6.858 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "TestPoint"
+			(at 0 5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 5.08 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 5.08 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "test point"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "test point tp"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Pin* Test*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "TestPoint_0_1"
+			(circle
+				(center 0 3.302)
+				(radius 0.762)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "TestPoint_1_1"
+			(pin passive line
+				(at 0 0 90)
+				(length 2.54)
+				(name "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
 (symbol "power:PWR_FLAG"
 		(power global)
 		(pin_numbers
@@ -4519,7 +4807,7 @@
 (wire (pts (xy 39.370 77.470) (xy 39.370 80.010)) (stroke (width 0) (type default)) (uuid "4545c490-bcf7-5721-b380-1384d49c85e2"))
 (global_label "GND" (shape passive) (at 39.370 80.010 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "bca92ee5-9086-53e4-820a-f04a333868c2"))
 (wire (pts (xy 54.610 39.370) (xy 57.150 39.370)) (stroke (width 0) (type default)) (uuid "474522ec-d080-51be-b515-3e495cfd4aae"))
-(global_label "+5V" (shape passive) (at 57.150 39.370 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "e2bb6caf-86a6-5dfb-9498-991f527f64df"))
+(global_label "VBUS" (shape passive) (at 57.150 39.370 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "e2bb6caf-86a6-5dfb-9498-991f527f64df"))
 (wire (pts (xy 54.610 44.450) (xy 57.150 44.450)) (stroke (width 0) (type default)) (uuid "eb3bab9c-1df4-579b-98ea-eedaf3d77515"))
 (global_label "CC1" (shape passive) (at 57.150 44.450 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "164a574c-d231-5008-a7c2-c9f194ce9853"))
 (wire (pts (xy 54.610 57.150) (xy 57.150 57.150)) (stroke (width 0) (type default)) (uuid "805fafa4-6ab1-52f7-9f90-4aeea63ae57e"))
@@ -4577,9 +4865,21 @@
 (wire (pts (xy 96.520 77.470) (xy 99.060 77.470)) (stroke (width 0) (type default)) (uuid "818adb14-fdae-57c4-9735-575d032203c9"))
 (global_label "USB_DM" (shape passive) (at 99.060 77.470 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "6c499584-ac86-5c8b-beb4-8d17ebe1c49e"))
 (wire (pts (xy 91.440 69.850) (xy 91.440 67.310)) (stroke (width 0) (type default)) (uuid "6f5d2284-2b62-53a4-aa26-90e3566e3430"))
-(global_label "+5V" (shape passive) (at 91.440 67.310 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "6eb9b719-e704-5cf7-adf3-bdaf9144d9ab"))
+(global_label "VBUS" (shape passive) (at 91.440 67.310 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "6eb9b719-e704-5cf7-adf3-bdaf9144d9ab"))
 (wire (pts (xy 96.520 74.930) (xy 99.060 74.930)) (stroke (width 0) (type default)) (uuid "0ee81170-87fd-5a0f-ab97-d39528c4800c"))
 (global_label "USB_DP" (shape passive) (at 99.060 74.930 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "121ba006-121d-57f3-817e-47fe80015716"))
+(symbol (lib_id "Device:Polyfuse") (at 110.49 74.93 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "1b2421c1-8af5-503b-91da-133f035ac8e3")
+(property "Reference" "F1" (at 115.49 73.93 0) (effects (font (size 1.27 1.27))))
+(property "Value" "0.75A" (at 116.49 76.47 0) (effects (font (size 1.27 1.27))))
+(property "Footprint" "Fuse:Fuse_1206_3216Metric" (at 110.49 74.93 0) (hide yes) (effects (font (size 1.27 1.27))))
+(property "Manufacturer" "PTTC" (at 110.49 74.93 0) (hide yes) (effects (font (size 1.27 1.27))))
+(property "MPN" "SMD1206B075TF/16" (at 110.49 74.93 0) (hide yes) (effects (font (size 1.27 1.27))))
+(property "LCSC" "C269118" (at 110.49 74.93 0) (hide yes) (effects (font (size 1.27 1.27))))
+(instances (project "bridge" (path "/fc14f0b9-0f22-5c89-9845-e5354e312c42" (reference "F1") (unit 1)))))
+(wire (pts (xy 110.490 71.120) (xy 110.490 68.580)) (stroke (width 0) (type default)) (uuid "eeac4fea-74be-5b1e-8bed-fb2d2dcd5798"))
+(global_label "VBUS" (shape passive) (at 110.490 68.580 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "a8f88ebf-852b-5e6c-a117-9178a3da425c"))
+(wire (pts (xy 110.490 78.740) (xy 110.490 81.280)) (stroke (width 0) (type default)) (uuid "23af4662-73ff-557a-852b-9d2e47131956"))
+(global_label "+5V" (shape passive) (at 110.490 81.280 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "59fabba7-e012-58ec-9e7f-d18859421ddc"))
 (symbol (lib_id "Regulator_Linear:AP2112K-3.3") (at 49.53 110.49 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "631d14c2-654f-5a3d-81c2-a8bbb9a71e1c")
 (property "Reference" "U3" (at 49.53 100.95 0) (effects (font (size 1.27 1.27))))
 (property "Value" "AP2112K-3.3" (at 49.53 103.49 0) (effects (font (size 1.27 1.27))))
@@ -4983,6 +5283,34 @@
 (global_label "IO26" (shape passive) (at 347.980 170.180 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "4dad3bf7-2685-5bb7-bdb4-6b21e37ea241"))
 (wire (pts (xy 350.520 172.720) (xy 347.980 172.720)) (stroke (width 0) (type default)) (uuid "46e56b42-536c-5978-b47a-107ff42f77fb"))
 (global_label "+5V" (shape passive) (at 347.980 172.720 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "cc5c9637-1afd-5a9e-af53-2666a83599b0"))
+(symbol (lib_id "Connector:TestPoint") (at 250.19 199.39 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "4910c8a2-6c02-51c5-9756-c52216fd3d37")
+(property "Reference" "TP1" (at 250.19 192.39 0) (effects (font (size 1.27 1.27))))
+(property "Value" "SYNC" (at 250.19 194.93 0) (effects (font (size 1.27 1.27))))
+(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 250.19 199.39 0) (hide yes) (effects (font (size 1.27 1.27))))
+(instances (project "bridge" (path "/fc14f0b9-0f22-5c89-9845-e5354e312c42" (reference "TP1") (unit 1)))))
+(wire (pts (xy 250.190 199.390) (xy 250.190 201.930)) (stroke (width 0) (type default)) (uuid "2757083a-de53-54c5-a650-6a42a62cec25"))
+(global_label "SYNC" (shape passive) (at 250.190 201.930 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "3f33ade8-8bb8-592e-b414-9e46d8b81005"))
+(symbol (lib_id "Connector:TestPoint") (at 265.43 199.39 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "0feb8b5e-76e7-51d2-b4b7-176f843f0f6e")
+(property "Reference" "TP2" (at 265.43 192.39 0) (effects (font (size 1.27 1.27))))
+(property "Value" "EN" (at 265.43 194.93 0) (effects (font (size 1.27 1.27))))
+(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 265.43 199.39 0) (hide yes) (effects (font (size 1.27 1.27))))
+(instances (project "bridge" (path "/fc14f0b9-0f22-5c89-9845-e5354e312c42" (reference "TP2") (unit 1)))))
+(wire (pts (xy 265.430 199.390) (xy 265.430 201.930)) (stroke (width 0) (type default)) (uuid "d09e6ee1-ec19-5488-987e-aa6e9489d633"))
+(global_label "EN" (shape passive) (at 265.430 201.930 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "9e960e6a-0051-5b3c-8662-7b605818e20d"))
+(symbol (lib_id "Connector:TestPoint") (at 279.40 199.39 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "03472747-ce94-5f17-b79a-feb323f281c6")
+(property "Reference" "TP3" (at 279.40 192.39 0) (effects (font (size 1.27 1.27))))
+(property "Value" "U0TXD" (at 279.40 194.93 0) (effects (font (size 1.27 1.27))))
+(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 279.40 199.39 0) (hide yes) (effects (font (size 1.27 1.27))))
+(instances (project "bridge" (path "/fc14f0b9-0f22-5c89-9845-e5354e312c42" (reference "TP3") (unit 1)))))
+(wire (pts (xy 279.400 199.390) (xy 279.400 201.930)) (stroke (width 0) (type default)) (uuid "367a90cf-c520-5111-a639-db4d07adbb33"))
+(global_label "U0TXD" (shape passive) (at 279.400 201.930 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "aceea1c5-f148-57cf-84d2-5884d7182409"))
+(symbol (lib_id "Connector:TestPoint") (at 294.64 199.39 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "7fab4bd6-37fd-5817-b86f-40099b034082")
+(property "Reference" "TP4" (at 294.64 192.39 0) (effects (font (size 1.27 1.27))))
+(property "Value" "U0RXD" (at 294.64 194.93 0) (effects (font (size 1.27 1.27))))
+(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 294.64 199.39 0) (hide yes) (effects (font (size 1.27 1.27))))
+(instances (project "bridge" (path "/fc14f0b9-0f22-5c89-9845-e5354e312c42" (reference "TP4") (unit 1)))))
+(wire (pts (xy 294.640 199.390) (xy 294.640 201.930)) (stroke (width 0) (type default)) (uuid "9069a7d3-3cfa-5eaf-86e2-f07f8293ae7b"))
+(global_label "U0RXD" (shape passive) (at 294.640 201.930 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "19420423-b888-55c5-8fe3-f5431ee30e1c"))
 (symbol (lib_id "power:PWR_FLAG") (at 25.40 90.17 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "2177c1be-99b1-53be-bb94-07598887807b")
 (property "Reference" "#FLG01" (at 25.40 83.17 0) (hide yes) (effects (font (size 1.27 1.27))))
 (property "Value" "PWR_FLAG" (at 25.40 85.71 0) (effects (font (size 1.27 1.27))))

@@ -285,6 +285,7 @@ void setup() {
   web.on("/api", handle_api);
   web.onNotFound([]() { web.send(404, "text/plain", "not found"); });
   status();
+  enableLoopWDT();                                         // restarts the board if loop() hangs for 5 seconds
 }
 
 void loop() {

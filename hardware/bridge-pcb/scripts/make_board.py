@@ -12,14 +12,16 @@ PLACE = {  # ref: x, y, rotation
  'D1': (26, 23.6, 90), 'R3': (21.6, 24.6, 90), 'R4': (30.6, 24.6, 90),
  'U3': (14.6, 26.6, 180), 'C1': (18.3, 26.6, 90), 'C2': (10.6, 26.6, 90), 'J3': (3.4, 33.6, 90),
  'R5': (33.6, 7.6, 0), 'Q1': (33.6, 10.3, 0), 'R6': (33.6, 13.1, 0), 'Q2': (33.6, 15.9, 0),
+ 'F1': (19.3, 30.9, 90), 'TP1': (25.4, 1.8, 0), 'TP2': (28.6, 1.8, 0), 'TP3': (31.8, 1.8, 0), 'TP4': (35.0, 1.8, 0),
  'C3': (55.4, 1.7, 180), 'C6': (51.6, 1.7, 180), 'C4': (47.6, 1.7, 0), 'R7': (44.2, 1.7, 0),
  'R8': (39.6, 25.6, 180), 'R9': (43.6, 25.6, 180), 'SW1': (53.2, 31.7, 0), 'SW2': (45.4, 31.7, 0), 'SW3': (37.6, 31.7, 0),
  'R10': (34.6, 20.6, 90), 'D3': (34.6, 24.6, 90),
 }
 HOLES = [(20.5, 2.8), (3.4, 25.0), (53.2, 25.75)]
 LABELS = [('RESET', 53.2, 35.3, .8), ('BOOT', 45.4, 35.3, .8), ('SWAP EYES', 37.6, 35.3, .8), ('LOCK', 34.6, 27, .8), ('3D SYNC', 14, 19.7, 1),
-          ('HW40ES 3D bridge  rev 1', 10.5, 21.5, 1), ('USB-C', 26, 21, .8)]
-WIDE = {'+5V': .5, '+3V3': .5}; SIG = .2; CLR = .17; VIA, DRILL = .6, .3; G = .1
+          ('HW40ES 3D bridge  rev 2', 10.5, 21.5, 1), ('USB-C', 26, 21, .8),
+          ('SYNC', 25.4, 3.5, .8), ('EN', 28.6, 3.5, .8), ('TX', 31.8, 3.5, .8), ('RX', 35, 3.5, .8)]
+WIDE = {'VBUS': .5, '+5V': .5, '+3V3': .5}; SIG = .2; CLR = .17; VIA, DRILL = .6, .3; G = .1
 
 b = pcbnew.CreateEmptyBoard(); ds = b.GetDesignSettings()
 ds.m_MinClearance = MM(.15); ds.m_TrackMinWidth = MM(.2); ds.m_ViasMinSize = MM(.6); ds.m_MinThroughDrill = MM(.3); ds.m_CopperEdgeClearance = MM(.3)
@@ -42,6 +44,7 @@ for ref, (fp, val, ts, fields) in comps.items():
     x, y, r = PLACE[ref]; b.Add(f); f.SetPosition(VECTOR2I(MM(x), MM(y))); f.SetOrientationDegrees(r)
     f.Reference().SetVisible(False); f.Value().SetVisible(False)
     if ref == 'J3': f.SetDNP(True); f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True)
+    if ref.startswith('TP'): f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True)
     for p in f.Pads():
         if (ref, p.GetNumber()) in pinnet: p.SetNet(nets[pinnet[ref, p.GetNumber()]])
         if ref == 'U1' and p.GetNumber() == '39' and p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH: p.SetDrillSize(VECTOR2I(MM(.3), MM(.3)))   # 0.2 mm holes cost extra
@@ -96,6 +99,8 @@ def route(net, width):
     tgt = list({(q.GetPosition().x, q.GetPosition().y): (lay, d, name) for n, lay, d, name, q in pads if n == net}.values())
     if len(tgt) < 2: return True
     bl = blocked(net, width / 2); bv = blocked(net, VIA / 2); novia = bv[0] | bv[1] | (smd < VIA / 2 + .05)
+    for t in b.GetTracks():                        # drilled holes stay 0.5 mm apart
+        if t.GetClass() == 'PCB_VIA': novia |= np.hypot(X - ToMM(t.GetPosition().x), Y - ToMM(t.GetPosition().y)) < .82
     fine = blocked(net, .1)
     inside = [[(l, np.argwhere(d < -.02)) for l in lay] for lay, d, _ in tgt]
     free = [bl[0].copy(), bl[1].copy()]
@@ -161,7 +166,7 @@ placed = []; done = set()
 for n, lay, d, name, p in pads:
     k = (p.GetPosition().x, p.GetPosition().y)
     if n == 'GND' and lay == (0,) and not name.startswith('U1.39') and k not in done: done.add(k); ground_stub(d, name)
-ORDER = ['USB_DM', 'USB_DP', '+5V', 'CC1', 'CC2', 'DET', 'SYNC_IN', 'Q1B', 'Q2B', 'DTR', 'RTS', 'LED_A', 'LED', 'U0RXD', 'U0TXD', 'EN', 'IO0', 'SWAP', 'SYNC', '+3V3', 'IO25', 'IO32', 'IO26']
+ORDER = ['USB_DM', 'USB_DP', 'VBUS', '+5V', 'CC1', 'CC2', 'DET', 'SYNC_IN', 'Q1B', 'Q2B', 'DTR', 'RTS', 'LED_A', 'LED', 'U0RXD', 'U0TXD', 'EN', 'IO0', 'SWAP', 'SYNC', '+3V3', 'IO25', 'IO32', 'IO26']
 if len(sys.argv) > 3: OUT = sys.argv[3]; ORDER = sys.argv[4].split(',') + [n for n in ORDER if n not in sys.argv[4].split(',')]
 bad = []
 for n in ORDER:
@@ -182,7 +187,7 @@ for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
     for x, y in ((.5, .5), (STRIP - .1, .5), (STRIP - .1, H - .5), (.5, H - .5)): o.Append(MM(x), MM(y))
     b.Add(z)
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
-b.GetTitleBlock().SetTitle('HW40ES 3D sync to Bluetooth bridge'); b.GetTitleBlock().SetRevision('1')
+b.GetTitleBlock().SetTitle('HW40ES 3D sync to Bluetooth bridge'); b.GetTitleBlock().SetRevision('2')
 pcbnew.SaveBoard(os.path.join(OUT, 'bridge.kicad_pcb'), b)
 print('ground vias', len(placed), 'not routed', bad)
 
