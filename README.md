@@ -29,11 +29,11 @@ maker, show the same kind of port. Except for the HW30ES, the pinout has not bee
 | VPL-HW35ES | yes: [a 3D sync port](https://www.sony.jp/video-projector/products/archive/VPL-HW35ES/spec.html). Sony doesn't name the connector, but the emitter it takes plugs into RJ45 on the other models | should work: takes [the same TMR-PJ2 emitter](https://www.sony.jp/video-projector/products/archive/VPL-HW35ES/compatible.html) |
 | VPL-HW50ES | [yes](https://www.sony.co.uk/electronics/support/projectors-vpl-series/vpl-hw50es/specifications) | should work: takes the same Sony TMR-PJ2 emitter as the HW40ES |
 | VPL-HW55ES | [yes](https://pro.sony/s3/cms-static-content/file/24/1237492923024.pdf) | should work, same emitter |
+| VPL-HW58ES (China) | [yes](https://www.av269.com/2014/0924/443.shtml), RJ45, according to a Chinese dealer's spec sheet | should work: a sister model of the HW55ES with the same kind of built-in infrared emitter |
 | VPL-VW95ES | [yes](https://www.sony.co.uk/electronics/support/televisions-projectors-projectors/vpl-vw95es/specifications) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
 | VPL-VW1000ES | [yes](https://www.sony.co.uk/electronics/support/televisions-projectors-projectors/vpl-vw1000es/specifications) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
 | VPL-VW1100ES | yes: [a 3D SYNC port](https://www.projectorcentral.com/pdf/projector_manual_7843.pdf), RJ45 going by a [third-party cable](https://www.hi-shock.de/en/rj45/3-pin-cable-for-sony-hw40-hw55-vw1100) | should work: same emitter and the same "3D SYNC Output" menu |
 | VPL-GT100 | [yes](https://pdf.myprojectorlamps.com/projector-manuals/pdf/SONY/VPL-GT100.pdf) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
-| VPL-HW58ES | not confirmed | may work: a sister model of the HW55ES, and [infrared like it](https://www.sony.com/electronics/support/articles/00276204) |
 | VPL-HW45ES, HW65ES, VW300ES and most later models | not needed | **no bridge needed**: they drive Bluetooth glasses such as the Sony TDG-BT500A themselves. See [Sony's list](https://www.sony.com/electronics/support/articles/00276204) |
 | VPL-XW6000ES, XW7000ES | no, a mini jack | not with this wiring |
 
