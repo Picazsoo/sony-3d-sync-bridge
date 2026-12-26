@@ -9,6 +9,9 @@
 // Without a PC: touch one of these pins to GND with a jumper wire (hold to repeat):
 //   GPIO25 = lenses open later, GPIO32 = earlier (250 us steps), GPIO4 = swap the eyes
 // Serial (115200): shift <us>, width <us>, swap, wifi on|off, sim, real, status. Settings are kept in flash.
+// Desk test without a projector: "lamp" (60 Hz) or "lamp48" flashes the LED only while the left lens should be open, so
+// through the glasses the left eye sees it and the right eye does not. "lamp <us>" moves the flash, "gap" interrupts the
+// signal for 3 s, "lagmax <s>" limits the age of the announced instant (0 = no limit). "real" ends it. Not kept in flash.
 // LED (GPIO2): on = locked to the projector, slow blink = no 3D signal (lenses stay open).
 // GPIO26 is left free for an IR LED driver for the Sony IR glasses.
 //
@@ -21,6 +24,7 @@
 #include "esp_bt.h"
 #include "esp_timer.h"
 #include "driver/gpio.h"
+#include "driver/ledc.h"
 #include "page.h"
 #include "sync_lock.h"
 
@@ -140,6 +144,21 @@ static Preferences prefs;
 static uint32_t save_at = 0, beacons = 0;
 static double seen_period = 0;                          // last projector signal, kept in flash for reading later
 static bool bt_ok = false;
+static int sim_hz = 60, lamp_at = 0;
+static bool lamp = false;
+static uint32_t gap_end = 0;
+
+// LED on the same hardware timer as the test signal: 2 ms around the middle of the left lens window, moved by lamp_at.
+static void lamp_set() {
+  double p = 1e6 / sim_hz;
+  double mid = set_.shift + (set_.swap ? p / 2 : 0) + set_.width / 2.0 + lamp_at - 1000;
+  mid -= floor(mid / p) * p;
+  uint32_t duty = (uint32_t)(2000 / p * 4096), at = (uint32_t)(mid / p * 4096);
+  if (at + duty > 4095) at = 4095 - duty;
+  ledcAttachPin(LED_PIN, 1);
+  ledc_set_duty_with_hpoint(LEDC_HIGH_SPEED_MODE, LEDC_CHANNEL_1, duty, at);
+  ledc_update_duty(LEDC_HIGH_SPEED_MODE, LEDC_CHANNEL_1);
+}
 
 static void changed() {
   set_.width = constrain(set_.width, 500, 15000);
@@ -154,8 +173,8 @@ static void use_pin(int pin) {
   detachInterrupt(sync_pin);
   sync_pin = pin;
   lock_.reset(); shutter.stop();
-  if (pin == SIM_PIN) {                                  // our own 60 Hz test signal, read back on the same pin
-    ledcSetup(0, 60, 12); ledcAttachPin(SIM_PIN, 0); ledcWrite(0, 1786);
+  if (pin == SIM_PIN) {                                  // our own test signal, read back on the same pin
+    ledcSetup(0, sim_hz, 12); ledcAttachPin(SIM_PIN, 0); ledcWrite(0, 1786);
     PIN_INPUT_ENABLE(GPIO_PIN_MUX_REG[SIM_PIN]);
   } else {
     ledcDetachPin(SIM_PIN); pinMode(SIM_PIN, INPUT);
@@ -169,9 +188,9 @@ static void use_pin(int pin) {
 static void status() {
   int64_t now = esp_timer_get_time();
   Serial.printf("%s | %s, period %.3f us, jitter %.1f us, edges %d, relocks %d | clock +-%.0f us, conflicts %d | "
-                "windows %+.0f us, regrids %d | beacons %u, errors %u | shift %d width %d swap %d | wifi %d, heap %u\n",
+                "windows %+.0f us, regrids %d, instant %.1f s old | beacons %u, errors %u | shift %d width %d swap %d | wifi %d, heap %u\n",
                 bt_ok ? "BT ok" : "BT FAILED", lock_.locked(now) ? "LOCKED" : "no lock", lock_.period(), lock_.rms(),
-                lock_.count(), lock_.restarts, btclk.spread() / 2, btclk.conflicts, shutter.error, shutter.regrids,
+                lock_.count(), lock_.restarts, btclk.spread() / 2, btclk.conflicts, shutter.error, shutter.regrids, shutter.lag / 1e6,
                 beacons, hci_errors, (int)set_.shift, (int)set_.width, set_.swap, WiFi.getMode() != WIFI_OFF, ESP.getFreeHeap());
 }
 
@@ -221,10 +240,17 @@ static void command(String s) {
   else if (s == "swap") { set_.swap = !set_.swap; changed(); }
   else if (s == "wifi on") wifi(true);
   else if (s == "wifi off") wifi(false);
+  else if (s == "lamp" || s == "lamp48") {
+    sim_hz = s == "lamp" ? 60 : 48; lamp_at = 0; lamp = true;
+    use_pin(SIM_PIN); lamp_set(); Serial.printf("lamp test at %d Hz\n", sim_hz);
+  }
+  else if (s.startsWith("lamp ") && lamp) { lamp_at = s.substring(5).toInt(); lamp_set(); Serial.printf("lamp moved %d us\n", lamp_at); }
+  else if (s == "gap" && lamp) { ledc_timer_pause(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); gap_end = millis() + 3007; Serial.println("signal gap"); }
+  else if (s.startsWith("lagmax ")) { set_.lag_max = s.substring(7).toFloat() * 1e6; Serial.printf("lagmax %.1f s\n", set_.lag_max / 1e6); }
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
-  else if (s == "real") { use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
+  else if (s == "real") { lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
   else if (s == "status") status();
-  else Serial.println("commands: shift <us>, width <us>, swap, wifi on|off, sim, real, status");
+  else Serial.println("commands: shift <us>, width <us>, swap, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap, lagmax <s>");
 }
 
 static void jumpers() {
@@ -301,6 +327,7 @@ void loop() {
     web.handleClient();
     if (millis() - wifi_used > WIFI_MS || (wifi_off_at && (int32_t)(millis() - wifi_off_at) >= 0)) wifi(false);
   }
+  if (gap_end && (int32_t)(millis() - gap_end) >= 0) { gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); }
   jumpers();
   while (Serial.available()) {
     char c = Serial.read();
@@ -317,6 +344,6 @@ void loop() {
     prefs.putDouble("period", seen_period);
   }
   if ((int32_t)(ms - next_status) >= 0) { next_status = ms + 5000; status(); }
-  digitalWrite(LED_PIN, lock_.locked(now) ? HIGH : (ms / 700) & 1);
+  if (!lamp) digitalWrite(LED_PIN, lock_.locked(now) ? HIGH : (ms / 700) & 1);
   delay(1);
 }

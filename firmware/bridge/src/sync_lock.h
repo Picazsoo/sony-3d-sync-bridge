@@ -110,6 +110,7 @@ struct Settings {
   int32_t shift = 2500;      // the first lens opens this long after the rising edge
   int32_t width = 5000;      // each lens is open for this long
   bool swap = true;          // true = right lens first after the rising edge, not yet confirmed on the HW40ES
+  double lag_max = 0;        // us, 0 = no limit: how far the announced instant may fall behind real time (see Shutter)
 };
 
 // The 17-byte shutter beacon of the 3D Synchronization Profile's Reference Protocol.
@@ -131,6 +132,7 @@ struct Beacon {
 class Shutter {
  public:
   int regrids = 0;
+  double lag = 0;            // age of the last announced instant, us
   double error = 0;          // how far the windows sit from the centre of their room
 
   void stop() { on_ = false; }
@@ -167,8 +169,11 @@ class Shutter {
       on_ = false; hold_ = T + 1.5e6; regrids++;
       return Beacon::clear();
     }
-    double n = floor((T - grid_) / pa_) - floor(0.5 * (double)now / pa_);
+    double behind = 0.5 * (double)now;
+    if (set.lag_max > 0) behind = fmod(behind, set.lag_max);
+    double n = floor((T - grid_) / pa_) - floor(behind / pa_);
     double ref = grid_ + n * pa_;
+    lag = T - ref;
     double ticks = floor(ref / 312.5);
     Beacon b;
     b.clk = (uint32_t)((int64_t)ticks & 0x0FFFFFFF);

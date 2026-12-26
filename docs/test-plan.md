@@ -69,6 +69,12 @@ the board was running that setting. One explanation is that the glasses always e
 always lists the left lens first and exchanges the eyes by moving the timing half a cycle. If the order still comes out
 wrong, or changes between starts, the cause is something else, such as the clock phase at start-up.
 
+Result on 2026-12-26 (3D Blu-ray, 47.95 Hz): five sessions gave right, right, probably inverted, heavy crosstalk, probably
+inverted. So the lens phase differs between sessions, and exchanging the eyes is not the cure. Suspects, neither proven:
+the glasses handle the announced instant badly once it is old (its age grows with the board's uptime), or they keep their
+old phase when the signal is interrupted and the bridge starts a new grid. The `lamp48` desk test shows the phase without
+a projector: the LED flashes only while the left lens should be open; see the top of `firmware/bridge/src/main.cpp`.
+
 1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.
 2. Depth inside out: touch GPIO4 to GND once (swaps the eyes).
 3. Double image: hold GPIO25 (later) or GPIO32 (earlier) to GND, 0.25 ms per step.

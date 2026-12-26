@@ -25,10 +25,10 @@ struct Glasses {
   double left_open(double T) const { return sync + floor((T - sync) / period) * period + b.lo; }
 };
 
-static void run(const char *name, double period, double ppm_per_hour, double hours, bool swap, int shift) {
+static void run(const char *name, double period, double ppm_per_hour, double hours, bool swap, int shift, double lag_max = 0) {
   printf("%s\n", name);
   srand(7);
-  SyncLock *s = new SyncLock; BtClock c; Shutter sh; Settings set; set.swap = swap; set.shift = shift;
+  SyncLock *s = new SyncLock; BtClock c; Shutter sh; Settings set; set.swap = swap; set.shift = shift; set.lag_max = lag_max;
   Glasses g[2]; g[0].freerun = false; g[1].freerun = true;
   const double off = 123456789.3;
   double edge = 5000, next_clk = 0, next_b = 0, worst[2] = {0, 0}; int seen = 0, blank = 0;
@@ -74,6 +74,7 @@ int main(int argc, char **argv) {
   run("60 Hz, 1 hour", 16683.522, 0, 1, false, 1000);
   run("60 Hz, crystal drifting 5 ppm per hour, eyes swapped", 16683.522, 5, 1, true, 9000);
   run("48 Hz pairs", 20854.2, 1, 0.2, false, 16000);
+  run("48 Hz pairs, age of the instant limited to 20 s", 20854.2, 1, 0.2, true, 2500, 20e6);
   run("24 Hz pairs (announced at double rate)", 41708.3, 0, 0.2, false, 1000);
   for (int a = 1; a < argc; a++) {
     FILE *f = fopen(argv[a], "rb"); if (!f) { CHECK(false, "cannot open %s", argv[a]); continue; }
