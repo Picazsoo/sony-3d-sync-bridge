@@ -48,6 +48,19 @@ if a reading differs. The lens timing or eye order may also need adjusting. If y
 Any board with the **original ESP32** chip, such as an ESP32-DevKitC, a "DevKit V1" or a D1 mini ESP32. The ESP32-S2, S3, C3,
 C6 and the other newer chips have no Bluetooth Classic and **cannot work**. See [choosing a board](docs/build-guide.md#1-choose-the-esp32-board).
 
+## What it costs
+
+The breadboard version is the cheapest way to add an emitter. Prices are from December 2026 and do not include glasses.
+
+| Option | Price | Glasses it needs |
+|---|---|---|
+| This bridge on a breadboard: ESP32 board, two resistors, breadboard, jumper wires, an old network cable | about €10-20, an estimate | Bluetooth "Full HD 3D", such as the Samsung SSG-5100GB |
+| Hi-Shock 3D-RF PRO emitter with its Sony RJ45 cable | [€49.90](https://www.hi-shock.de/en/rf-emitter-for-jvc/sony-projectors) plus shipping at the maker, more at some shops | Hi-Shock's own RF glasses |
+| Sony TMR-PJ2 | [no longer sold](https://www.bhphotovideo.com/c/product/979917-REG/sony_tmr_pj2_3d_sync_transmitter.html) at B&H, so probably second-hand | infrared, such as the Sony TDG-PJ1 |
+
+The HW40ES already has an infrared emitter built in, so the TMR-PJ2 is only worth it there if the built-in one does not reach your seats.
+Count the glasses too: they can cost more than the emitter. See [which glasses should work](docs/hardware.md#glasses).
+
 ## Status
 
 | Part | State |
