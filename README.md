@@ -3,8 +3,7 @@
 A cheap ESP32 board that lets **Bluetooth 3D glasses** work with the **Sony VPL-HW40ES** projector, which on its own only
 drives infrared ones. It plugs into the projector's 3D SYNC port. The projector is not modified.
 
-Other Sony projectors with an RJ45 3D SYNC port may work the same way, but only the HW40ES has been measured and tested. On another
-model, do the [multimeter checks](docs/build-guide.md#check-before-connecting-the-esp32) before you connect an ESP32.
+Only the HW40ES is tested, but several other Sony projectors have the same kind of port: see [which projectors](#which-projectors).
 
 ```
 HW40ES 3D SYNC port (RJ45, pin 4)  ──►  ESP32  ──►  Bluetooth 3D broadcast  ──►  any number of glasses
@@ -17,6 +16,29 @@ HW40ES 3D SYNC port (RJ45, pin 4)  ──►  ESP32  ──►  Bluetooth 3D bro
 > [!WARNING]
 > The 3D SYNC port looks like a network socket but is not one. **Pins 1 and 2 carry about 12.9 V**, which destroys an
 > ESP32. Read the wiring section before you connect anything, and never plug network equipment into this port.
+
+## Which projectors
+
+**Only the VPL-HW40ES has been measured and tested.** The others are listed because Sony's specifications or manuals, or an accessory
+maker, show the same kind of port. That doesn't prove the same pinout or signal.
+
+| Projector | RJ45 3D sync port | Expectation |
+|---|---|---|
+| **VPL-HW40ES** | yes | **works** |
+| VPL-HW50ES | [yes](https://www.sony.co.uk/electronics/support/projectors-vpl-series/vpl-hw50es/specifications) | should work: takes the same Sony TMR-PJ2 emitter as the HW40ES |
+| VPL-HW55ES | [yes](https://pro.sony/s3/cms-static-content/file/24/1237492923024.pdf) | should work, same emitter |
+| VPL-VW95ES | [yes](https://www.sony.co.uk/electronics/support/televisions-projectors-projectors/vpl-vw95es/specifications) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
+| VPL-VW1000ES | [yes](https://www.sony.co.uk/electronics/support/televisions-projectors-projectors/vpl-vw1000es/specifications) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
+| VPL-VW1100ES | yes: [a 3D SYNC port](https://www.projectorcentral.com/pdf/projector_manual_7843.pdf), RJ45 going by a [third-party cable](https://www.hi-shock.de/en/rj45/3-pin-cable-for-sony-hw40-hw55-vw1100) | should work: same emitter and the same "3D SYNC Output" menu |
+| VPL-GT100 | [yes](https://pdf.myprojectorlamps.com/projector-manuals/pdf/SONY/VPL-GT100.pdf) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
+| VPL-HW30ES, HW30AES | [yes](https://www.sony.co.uk/electronics/support/projectors-vpl-series/vpl-hw30es/specifications) | may work: Sony names the older TMR-PJ1 emitter for it |
+| VPL-HW35ES, HW58ES | not confirmed | may work: sister models of the HW40ES and HW55ES |
+| VPL-VW350ES, VW675ES | connector type not confirmed | unknown |
+| VPL-HW45ES, HW65ES | no, their RJ45 is a **network** port | **no**. They have a built-in radio transmitter for RF glasses |
+| VPL-XW6000ES, XW7000ES | no, a mini jack | not with this wiring |
+
+On an untested model, do the [multimeter checks](docs/build-guide.md#check-before-connecting-the-esp32) before you connect an ESP32, and stop
+if a reading differs. The lens timing or eye order may also need adjusting. If you try one, please open an issue and say how it went.
 
 ## Which ESP32
 
