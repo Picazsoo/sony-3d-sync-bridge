@@ -47,7 +47,8 @@ PARTS = [
   {'1': V5, '3': V5, '2': G, '5': V3}),
  ('C1', C, '10uF', FC, 25, 112, 'Samsung', 'CL10A106KP8NNNC', 'C19702', {'1': V5, '2': G}),
  ('C2', C, '22uF', FC8, 78, 112, 'Samsung', 'CL21A226MAQNNNE', 'C45783', {'1': V3, '2': G}),
- ('U2', ('Interface_USB', 'CH340C'), 'CH340C', 'Package_SO:SOIC-16_3.9x9.9mm_P1.27mm', 150, 60, 'WCH', 'CH340C', 'C84681',
+ ('U2', ('Interface_USB', 'CH340C'), 'CH340B', 'Package_SO:SOIC-16_3.9x9.9mm_P1.27mm', 150, 60, 'WCH', 'CH340B', 'C81010',   # same pins as CH340C, which JLCPCB no longer stocks
+ 
   {'1': G, '2': 'U0RXD', '3': 'U0TXD', '4': V3, '16': V3, '5': 'USB_DP', '6': 'USB_DM', '13': 'DTR', '14': 'RTS'}),
  ('C5', C, '100nF', FC, 122, 45, 'YAGEO', 'CC0603KRX7R9BB104', 'C14663', {'1': V3, '2': G}),
  ('R5', R, '10k', FR, 195, 45, 'UNI-ROYAL', '0603WAF1002T5E', 'C25804', {'1': 'DTR', '2': 'Q1B'}),
