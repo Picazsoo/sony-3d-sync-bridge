@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // HW40ES 3D bridge: reads the projector's 3D SYNC and drives Bluetooth 3D glasses, all on one ESP32.
 //
 //   RJ-45 pin 4 (EMIT_SYNC) -> 1 kOhm -> GPIO27      RJ-45 pin 7/8 -> GND
@@ -16,7 +17,8 @@
 // GPIO26 is left free for an IR LED driver for the Sony IR glasses.
 //
 // The Bluetooth sequence follows the 3D Synchronization Profile and what
-// https://github.com/retrorepair/MiSTer-3D-Shutter-Glasses found out about real glasses.
+// https://github.com/retrorepair/MiSTer-3D-Shutter-Glasses (GPL-2.0-or-later) found out about real glasses. The command
+// sequence and its parameters are rewritten from that project's emitter/bt3dd.py.
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WebServer.h>

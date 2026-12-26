@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Timing logic of the bridge, free of any hardware so it can be tested on a PC (see test_host/).
 // All times are microseconds. "BT time" is the Bluetooth controller's native clock in microseconds; it runs from the
 // same crystal as esp_timer, so the two differ only by a constant.

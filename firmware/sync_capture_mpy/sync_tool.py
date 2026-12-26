@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """PC side of the sync capture (needs pyserial).
 
     python sync_tool.py COM3 install    put main.py on the board and start it

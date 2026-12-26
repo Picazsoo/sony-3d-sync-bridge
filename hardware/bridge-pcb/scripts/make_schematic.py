@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Writes ../bridge.kicad_sch from the part list below. Run with KiCad's python; symbols come from KiCad's own libraries.
    python make_schematic.py <kicad share/kicad folder>"""
 import os, re, sys, uuid

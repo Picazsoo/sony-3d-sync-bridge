@@ -1,11 +1,11 @@
 # Hardware
 
-The parts for the bridge are in the [build guide](build-guide.md#parts).
+The parts for the bridge are in the [build guide](build-guide.md#2-parts).
 
 ## ESP32
 
-Ours is a D1 mini style board with an ESP32-D0WD-V3, 4 MB flash and a CH9102 USB chip. Any board with the original
-ESP32 should do. Not suitable: ESP32-C3/S3/C6 (no Bluetooth Classic) and Realtek RTL8761 dongles (empty beacons).
+Any board with the original ESP32: see [choosing a board](build-guide.md#1-choose-the-esp32-board). Ours is a D1 mini style board with an
+ESP32-D0WD-V3, 4 MB flash and a CH9102 USB chip. Realtek RTL8761 Bluetooth dongles do not work either: upstream found that they send empty beacons.
 
 ## Glasses
 

@@ -3,8 +3,6 @@
 Source: VPL-HW40ES Service Manual, page 124 (sheet 5-26, board QA, BOARD NO. 1-887-116-12),
 connector **CN1000** (8P, black). The manual itself is not in this repo (copyright).
 
-![CN1000 connector](images/cn1000-3d-sync-connector.png)
-
 | Pin | Signal | Notes |
 |---|---|---|
 | 1 | EMIT_12V | switched 12 V, current-sensed (INA200). TMR-PJ2 is rated 12 V / 45 mA |
@@ -19,8 +17,6 @@ connector **CN1000** (8P, black). The manual itself is not in this repo (copyrig
 All signal pins have varistor (VDR95x) protection to GND.
 
 ## How the sync is routed
-
-![EMIT_SYNC switches](images/emit-sync-switches.png)
 
 `EMIT_SYNC` from the main chip goes through IC1002, a **74LVC1G3157** analog switch powered
 from 3.3 V. `EMIT_DET` drives its select input S:
@@ -121,5 +117,4 @@ Both send a plain square wave with slightly different edge positions, see [the s
 
 The 12 V supply is current-sensed, so power the ESP32 from USB, not from pins 1/2, at least at first.
 
-Colours of the cable in use, which is **not** T568B: 1 orange-white, 2 orange, 3 blue-white, 4 blue,
-5 green-white, 6 green, 7 brown-white, 8 brown. (T568B has green-white on 3 and blue-white on 5.)
+Wire colours for T568B and T568A cables are in the [build guide](build-guide.md#what-goes-where). Our own cable followed neither, so go by pin number.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // sync_capture: use an ESP32 as a poor man's logic analyzer for the
 // Sony VPL-HW40ES 3D SYNC port (RJ-45 pin 4, EMIT_SYNC, 3.3 V logic).
 //

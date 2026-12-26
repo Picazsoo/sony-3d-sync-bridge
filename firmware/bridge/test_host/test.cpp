@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Host test of sync_lock.h: g++ -std=c++17 -O2 -I../src test.cpp -o test && ./test [capture.bin ...]
 #include <cstdio>
 #include <cstdlib>

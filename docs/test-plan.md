@@ -33,8 +33,8 @@ time, every 2 s (offsets in us):
 So the glasses accept pair rates from 32 to 120 Hz and follow window changes while running. (The projector later
 turned out to run at 60 Hz pairs, not the 120 Hz expected at this point.) Not measured: lens timing against the beacon, and long-term period drift.
 
-The scripts are in [../tools/glasses_test](../tools/glasses_test). The upstream clone, the tools and a backup of the
-board's old contents are outside this repo, in `projekty/bt3d-glasses-test`.
+The scripts are in [../tools/glasses_test](../tools/glasses_test). They need a clone of the upstream project next to this
+repository, or its `emitter` folder in the environment variable `BT3DD_DIR`.
 
 ## 2. Find the pins (multimeter)
 
@@ -88,4 +88,4 @@ first; the default is now `swap 0` and it is saved on our board. Not looked at o
 The settings are saved. Over serial (115200): `shift`, `width`, `swap`, `status`, `sim` (built-in 60 Hz test signal),
 and `wifi on` for a tuning page (not tried with glasses yet).
 
-Build commands are in the [build guide](build-guide.md#program-the-esp32).
+Build commands are in the [build guide](build-guide.md#4-program-the-esp32).

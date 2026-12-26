@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Checks sync_tool's analysis on made-up signals: python test_analyse.py"""
 import random
 import struct

@@ -26,7 +26,7 @@ left+right pair per cycle, not the 8.33 ms (120 Hz) first assumed here.
 
 ## Bluetooth 3D Synchronization Profile (3DSP)
 
-- Spec: [3DSP 1.0.3](https://bluetooth.com/specifications/specs/3d-synchronization-profile-1-0-3), Appendix 12 "Reference Protocol" (used by the 2011–12 Full HD 3D Glasses Initiative glasses).
+- Spec: [3DSP 1.0.3](https://www.bluetooth.com/specifications/specs/3d-synchronization-profile-1-0-3), Appendix 12 "Reference Protocol" (used by the 2011–12 Full HD 3D Glasses Initiative glasses).
 - Uses Bluetooth Classic (BR/EDR) **Connectionless Slave Broadcast (CSB)** and the **Synchronization Train**, Bluetooth 4.1 features.
 - Reference code: BlueZ [`tools/3dsp.c`](https://github.com/bluez/bluez/blob/master/tools/3dsp.c) (display and glasses side).
 
@@ -59,9 +59,23 @@ HCI commands: `Write_Class_of_Device`, `Write_Extended_Inquiry_Response`, `Write
 - Pair periods above ~32.7 ms fail (not an issue at 16.68 ms).
 - ESP32 `Read_Clock` returns 625 µs units, not 312.5 µs.
 - Upstream announces a sync instant that lags real time by whole periods (`slag=0.5`), otherwise the right lens misbehaves.
-- Our explanation (SSG-5100GB, 2026-12-26): put the instant in 625 µs slots, the unit of `Read_Clock`. In 312.5 µs ticks a recent instant left both lenses black, and the half-speed lag only hides that: the lenses run, but at a phase that differs for every new grid. In slots no lag is needed, and the glasses follow a new instant while connected.
 - Disabling CSB while running asserts the ESP32 controller: reset instead.
 - Sync train timeout: 1 hour works, the spec maximum does not.
+
+### The clock field: 625 µs slots
+
+Found here on 2026-12-26 with SSG-5100GB glasses and an ESP32. It explains the `slag=0.5` trick above.
+
+- The profile describes the beacon's clock field in 312.5 µs ticks. The glasses behave as if it counts **625 µs slots**, the
+  same unit as the ESP32's `Read_Clock`.
+- Filled in ticks, the field grows twice as fast as the glasses expect. A recent instant left both lenses black.
+- The half-speed lag makes the field grow at the slot rate, so the lenses run. But the phase it lands on is arbitrary: it was
+  different after every interruption of the signal, so the eyes were right, inverted or ghosted at random.
+- Filled in slots, no lag is needed. The lens phase was right after every restart and interruption, and the glasses followed a new
+  instant while connected.
+
+This is inferred from what the glasses did, seen by eye and with the LED test in [test-plan.md](test-plan.md). Whether it is the glasses or
+the ESP32's controller that counts in slots is not known.
 
 ## Controllers that do / don't do CSB
 

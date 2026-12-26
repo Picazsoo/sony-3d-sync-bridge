@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Sync capture for the VPL-HW40ES 3D SYNC port. Runs on an ESP32 with MicroPython, on its own.
 #
 #   RJ-45 pin 4 (EMIT_SYNC) -> 1 kOhm -> GPIO27        RJ-45 pin 7/8 (GND) -> ESP32 GND

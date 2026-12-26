@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Places and routes the board: writes ../bridge.kicad_pcb from the netlist. Run with KiCad's python:
    python make_board.py <kicad share/kicad folder> <netlist exported by kicad-cli>"""
 import heapq, math, os, re, sys

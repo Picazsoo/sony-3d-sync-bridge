@@ -1,91 +1,142 @@
-# Build guide: HW40ES to Bluetooth 3D glasses bridge
+# Build guide
 
-What we built, how it works, and how to build it again. Built and tested on 25 and 26 December 2026.
+How to build the bridge with a common ESP32 board, how to use it, and how it works.
 
-## What it does
+The bridge plugs into the VPL-HW40ES's **3D SYNC** port, reads the left/right timing and broadcasts it over Bluetooth to
+"Full HD 3D" glasses. While the cable is plugged in, the projector treats the bridge as Sony's external emitter and
+**switches off its built-in infrared**, so infrared glasses stop working. Unplugging the cable brings it back.
 
-The VPL-HW40ES only drives infrared 3D glasses. The bridge plugs into the projector's **3D SYNC** port, reads the
-left/right timing and broadcasts it over Bluetooth to standard "Full HD 3D" glasses. The projector is not modified.
+## 1. Choose the ESP32 board
 
-Tested with a 3D Blu-ray (47.95 Hz) and two pairs of Samsung SSG-5100GB. The default lens timing needed no tuning, and
-the glasses synced quickly and behaved the same after several restarts of the ESP32. The left/right order was inside
-out in that test. It has been exchanged since, on the board and in the code, but not looked at on the projector yet.
+The chip must be the **original ESP32**, because only that one has the Bluetooth Classic the glasses need.
 
-While the cable is plugged in, the projector treats the bridge as Sony's external emitter and **switches off its
-built-in infrared**. Unplugging the cable brings it back.
+| Board | Suitable? |
+|---|---|
+| ESP32-DevKitC, NodeMCU-32S and other 38-pin boards with an ESP32-WROOM-32 (also 32D, 32E, 32UE) | yes |
+| "ESP32 DevKit V1" (DOIT and copies), 30 or 36 pins | yes |
+| D1 mini ESP32 / MH-ET LIVE MiniKit | yes. **This is the type we built and tested** |
+| Boards with an ESP32-WROVER module | should work, the pins used here are free on it |
+| **ESP32-S2, S3, C2, C3, C5, C6, H2, P4** | **no**, no Bluetooth Classic |
+| ESP8266 (the older D1 mini and NodeMCU) | no, no Bluetooth |
 
-## Parts
+Look at the name on the metal can of the module: `ESP32-WROOM-32…` is right, `ESP32-S3-WROOM-1` or `ESP32-C3-…` is not.
+Only the D1 mini type has been tried; the others have the same chip and the same pins.
+
+## 2. Parts
 
 | Part | Notes |
 |---|---|
-| ESP32 with the original ESP32-WROOM chip | ours is a D1 mini style board. C3, S3 and C6 have no Bluetooth Classic and will not work |
-| LAN cable with an RJ-45 plug, other end cut open | a couple of metres is fine |
-| Perfboard, 3 header pins | the cable's wires are soldered here |
-| 1 kΩ resistor | in series with SYNC, protects the ESP32 (ours measured 0.990 kΩ) |
-| about 200 Ω resistor | from DET to GND, tells the projector an emitter is attached |
-| USB charger and data cable | powers the ESP32 |
+| ESP32 board | see above |
+| Network cable with an RJ45 plug, all 8 wires connected | cut one end off, or keep it whole and use an RJ45 screw-terminal breakout, which prints the pin numbers |
+| **1 kΩ** resistor | in series with SYNC, protects the ESP32 |
+| **200 Ω** resistor (220 Ω is more common and should do as well, but is not tried) | from DET to GND, tells the projector that an emitter is attached. **1 kΩ does not work here** |
+| Breadboard and jumper wires, or perfboard | |
+| USB charger and data cable | power and programming |
 | Multimeter | to check the cable before connecting anything |
 
-## Wiring
+## 3. Wiring
 
-**Go by pin number, not by colour.** Our cable is not standard T568B. Pin 1 is on the left when the plug's contacts
-face you and the cable leaves at the bottom.
+### Find pin 1
 
-| RJ-45 pin | Our cable | T568B colour | Signal | Goes to |
-|---|---|---|---|---|
-| 1, 2 | orange-white, orange | same | **12.9 V, live** | nothing: each on its own isolated pad |
-| 3 | blue-white | green-white | DET | about 200 Ω, then GND |
-| 4 | blue | blue | SYNC | 1 kΩ, then ESP32 **GPIO27** |
-| 5, 6 | green-white, green | blue-white, green | not used | nothing: insulate |
-| 7, 8 | brown-white, brown | same | GND | ESP32 **GND** |
+Hold the plug with the **gold contacts facing you** and the **cable leaving at the bottom**, so the locking clip is at the back. Pin 1 is on the **left**.
 
 ```
- projector RJ-45                                         ESP32
-   4 SYNC ────────[ 1 kΩ ]─────────────────────────────── GPIO27
-   7/8 GND ───────────────────┬────────────────────────── GND
-   3 DET ─────────[ ~200 Ω ]──┘
-   1/2 12.9 V ──  isolated pads, connected to nothing     USB ── charger
+      contacts facing you
+     ┌───────────────────┐
+     │ 1 2 3 4 5 6 7 8   │
+     │ │ │ │ │ │ │ │ │   │
+     │                   │
+     └───────┐   ┌───────┘
+             │   │  cable
 ```
 
-As built, DET, SYNC and GND leave the perfboard on header pins. The 1 kΩ is on the perfboard and the 200 Ω is on
-the breadboard.
+### What goes where
 
-- **12.9 V would destroy the ESP32.** Pins 1 and 2 are live as soon as DET is pulled low, in 2D too.
-- DET needs about 200 Ω. The projector pulls it up through about 1 kΩ, so a 1 kΩ resistor leaves it at 1.6 V, which
-  is not low enough. About 200 Ω gives 0.5 V, which works. Ours was identified from its colour bands and that
-  voltage, not measured by itself.
-- Never plug a network device into the 3D SYNC port, or this cable into a network port.
+**The pin number decides, the colour only helps you find it.** Most ready-made cables follow **T568B**; some follow T568A. The two
+differ on pins 1, 2, 3 and 6.
+
+| RJ45 pin | T568B colour | T568A colour | Signal | Connect to |
+|:---:|---|---|---|---|
+| **1** | white/orange | white/green | **12.9 V** | ⛔ nothing, insulate it on its own |
+| **2** | orange | green | **12.9 V** | ⛔ nothing, insulate it on its own |
+| **3** | white/green | white/orange | DET (emitter detect) | **200 Ω**, then **GND** |
+| **4** | blue | blue | SYNC (3.3 V signal) | **1 kΩ**, then ESP32 **GPIO27** |
+| **5** | white/blue | white/blue | not connected | nothing, insulate it |
+| **6** | green | orange | emitter strength | nothing, insulate it |
+| **7** | white/brown | white/brown | GND | ESP32 **GND** |
+| **8** | brown | brown | GND | ESP32 **GND** (joined with pin 7) |
+
+> [!CAUTION]
+> Do not trust the colours blindly. On a T568A cable the orange wires are not the 12.9 V ones, the green ones are. Some cables
+> follow neither standard, and **ours was one of them**. Use the multimeter to check which wire belongs to which pin of the plug.
+
+```
+ projector RJ45                                          ESP32 board
+   pin 4  SYNC ───────[ 1 kΩ ]─────────────────────────── GPIO27
+   pin 7+8 GND ──────────────┬─────────────────────────── GND
+   pin 3  DET ───[ 200 Ω ]───┘
+   pin 1, 2  12.9 V   each insulated, connected to nothing
+   pin 5, 6           insulated, connected to nothing
+                                                          USB ─── charger
+```
+
+Power the ESP32 from USB, never from pins 1 and 2.
+
+### ESP32 pins
+
+The number is what counts. Boards print it as `27`, `IO27`, `G27` or `D27`. On a D1 mini type `D1`, `D2` and so on can mean something else, so use the `IO` label there.
+
+| ESP32 pin | Used for | Needed? |
+|---|---|---|
+| **GPIO27** | SYNC from the projector, through 1 kΩ | yes |
+| **GND** | RJ45 pins 7 and 8, and the 200 Ω resistor | yes |
+| GPIO2 | status LED. Many DevKit V1 and D1 mini types have one here, the DevKitC does not. You can add an LED with a 1 kΩ resistor to GND | no |
+| GPIO4 | touch to GND: swap the eyes | no |
+| GPIO25 | touch to GND: lenses open later | no |
+| GPIO32 | touch to GND: lenses open earlier | no |
+| GPIO14 | built-in test signal | leave it unconnected |
+| GPIO26 | reserved for infrared LEDs, not used yet | leave it unconnected |
+
+GPIO4, 25 and 32 can be bare wires or push buttons to GND. To use other pins, change the numbers near the top of `firmware/bridge/src/main.cpp`.
 
 ### Check before connecting the ESP32
 
-1. Cable unplugged, continuity mode: no connection from pins 1/2 to any other pad. Pin 4 to its header reads about 1 kΩ.
-2. Projector on, DC volts, black probe on pins 7/8: DET about 0.5 V, pins 1/2 about 12.9 V.
-3. 3D playing: SYNC averages about 1.4 V.
+1. **Cable unplugged from the projector**, multimeter on continuity: find the wire of each plug pin and compare with the table. The wires of pins 1
+   and 2 must not beep to any other wire. From plug pin 4 to the end that goes to GPIO27 it should read about 1 kΩ, from plug pin 3 to GND about 200 Ω.
+2. **Cable plugged in, projector on**, multimeter on DC volts, black probe on pins 7/8:
 
-## Program the ESP32
+   | Measure | Expected |
+   |---|---|
+   | pin 3 (DET) | about 0.5 V. Around 1.6 V means the resistor is too large, 3.2 V means it is not connected |
+   | pins 1 and 2 | about 12.9 V. This shows the projector has detected the bridge, also in 2D |
+   | pin 4 (SYNC), 3D playing | about 1.4 V on average, and **never above 3.3 V** |
 
-Needs [PlatformIO](https://platformio.org/). It downloads about 1.5 GB of ESP32 tools the first time.
+3. Only when all of this fits, connect GPIO27 and GND to the ESP32.
+
+## 4. Program the ESP32
+
+Install [PlatformIO](https://platformio.org/), either as the VS Code extension or with `pip install platformio`. Connect the board by USB and run:
 
 ```
 cd firmware/bridge
 pio run -t upload
+pio device monitor
 ```
 
-On the PC used for this project, PlatformIO is not installed system-wide. Everything is in
-`projekty\bt3d-glasses-test`, so in PowerShell the full commands are:
+The first build downloads about 1.5 GB of ESP32 tools. If several serial ports are connected, add `--upload-port COM3` (Windows) or
+`--upload-port /dev/ttyUSB0` (Linux). If the upload waits at `Connecting...`, hold the board's **BOOT** button until it starts.
 
-```powershell
-cd "C:/projects\sony hw40es\firmware\bridge"
-$env:PLATFORMIO_CORE_DIR = "C:/projects\bt3d-glasses-test\platformio"
-$env:PLATFORMIO_BUILD_DIR = "C:/projects\bt3d-glasses-test\build-bridge"
-& "C:/projects\bt3d-glasses-test\venv\Scripts\python.exe" -m platformio run -t upload --upload-port COM3
-```
+The settings are for the generic `esp32dev` board with 4 MB of flash, which fits all the boards above. The platform version is pinned on purpose: its Bluetooth
+controller is the one known to work.
 
-## Use it
+In the monitor, a line with `BT ok` appears every 5 seconds. `no lock` is normal without the projector. You can now test the glasses at the
+desk: see [check the timing without the projector](#check-the-timing-without-the-projector).
+
+## 5. Use it
 
 1. With the projector off, plug in the cable, then power the ESP32 from USB.
 2. Turn on the projector, leave "3D SYNC Output" on **Standard** and start 3D.
-3. Wait until the board's blue LED stays on, then press the glasses' button briefly near the board. The first time, hold
+3. Wait until the LED on GPIO2 stays on (or `status` says `LOCKED`), then press the glasses' button briefly near the board. The first time, hold
    it until their LED flashes.
 4. After restarting the ESP32, press the glasses' button briefly again. If they turn clear and do not flicker, that press
    switched them off: press once more. Pauses and menus need no press.
@@ -109,11 +160,11 @@ The default timing needed no tuning. If another setup does:
 Changes are saved after 3 seconds. `status` shows the measured rate and lock, `sim` uses a built-in 60 Hz test signal
 instead of the projector, `real` goes back. `wifi on` opens a tuning page, but that page has not been tried yet.
 
-A swap setting saved on a board wins over the default in the code. Ours has `swap 0` saved, left eye first.
+A swap setting saved on a board wins over the default in the code, which is `swap 0`: left eye first.
 
 ### Check the timing without the projector
 
-Send `lamp48` (or `lamp` for 60 Hz) over serial. The blue LED then flashes only while the left lens should be open. Through
+Needs an LED on GPIO2. Send `lamp48` (or `lamp` for 60 Hz) over serial. The LED then flashes only while the left lens should be open. Through
 synced glasses, one eye at a time, **the left eye sees it and the right eye does not**. `gap` interrupts the signal for
 3 seconds, as a pause would; the result must not change. `real` or a restart ends the test. The glasses never report back,
 so looking through them is the only way to check.
@@ -160,15 +211,14 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
   side-by-side picture
 - The Wi-Fi tuning page
 
-## Undecided: Sony infrared glasses
+## Sony infrared glasses
 
-The built-in infrared stops while the bridge is plugged in, so for the Sony IR glasses the bridge would have to send
-Sony's coded pulses itself. GPIO26 is reserved for an IR LED driver and the codes are in [protocols.md](protocols.md).
-Board rev 3 has an infrared sender and receiver, but it has not been built and the firmware has no infrared code. The alternative is to buy more Bluetooth glasses and stop using the infrared ones, which needs no
-further work on the bridge: see [which glasses to buy](hardware.md#glasses).
+The built-in infrared stops while the bridge is plugged in, so for infrared glasses the bridge would have to send Sony's coded pulses
+itself. GPIO26 is reserved for that and the codes are in [protocols.md](protocols.md), but there is no firmware for it. The
+[factory-made board](../hardware/bridge-pcb) has an infrared sender and receiver and has not been built. Buying more Bluetooth glasses
+needs no further work: see [which glasses to buy](hardware.md#glasses).
 
 ## Credits
 
-[MiSTer-3D-Shutter-Glasses](https://github.com/retrorepair/MiSTer-3D-Shutter-Glasses) (GPL-2.0-or-later) proved that an
-ESP32 can do this and documented how real glasses behave. The bridge follows its Bluetooth start-up sequence and
-findings, so check its licence before publishing this project.
+The Bluetooth part follows [MiSTer-3D-Shutter-Glasses](https://github.com/retrorepair/MiSTer-3D-Shutter-Glasses) by retrorepair
+(GPL-2.0-or-later). The [README](../README.md#credits) lists what comes from there.

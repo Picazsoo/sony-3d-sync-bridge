@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Slow, visible glasses test: the lenses take turns being clear and dark, a few seconds each.
 
 The glasses cannot shutter slower than about 31 left+right pairs per second, so instead of a slow
@@ -10,10 +11,10 @@ import os
 import sys
 
 # Uses bt3dd.py from https://github.com/retrorepair/MiSTer-3D-Shutter-Glasses (GPL-2.0-or-later). BT3DD_DIR is its
-# emitter folder; by default a clone in projekty/bt3d-glasses-test, next to this repository.
+# emitter folder; by default in a clone next to this repository.
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.environ.get('BT3DD_DIR') or os.path.join(
-    HERE, '..', '..', '..', 'bt3d-glasses-test', 'MiSTer-3D-Shutter-Glasses', 'emitter'))
+    HERE, '..', '..', '..', 'MiSTer-3D-Shutter-Glasses', 'emitter'))
 import bt3dd
 
 PERIOD = 31250   # us, below the glasses' ~32.7 ms limit

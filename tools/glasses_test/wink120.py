@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Projector-rate glasses test: 120 left+right pairs per second (240 Hz frames, as on the HW40ES).
 
 Cycle: left lens clear 2 s, right lens clear 2 s, normal 3D alternation 4 s. The first two prove that
@@ -9,10 +10,10 @@ import os
 import sys
 
 # Uses bt3dd.py from https://github.com/retrorepair/MiSTer-3D-Shutter-Glasses (GPL-2.0-or-later). BT3DD_DIR is its
-# emitter folder; by default a clone in projekty/bt3d-glasses-test, next to this repository.
+# emitter folder; by default in a clone next to this repository.
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.environ.get('BT3DD_DIR') or os.path.join(
-    HERE, '..', '..', '..', 'bt3d-glasses-test', 'MiSTer-3D-Shutter-Glasses', 'emitter'))
+    HERE, '..', '..', '..', 'MiSTer-3D-Shutter-Glasses', 'emitter'))
 import bt3dd
 
 P, FRAC = 8333, 85          # 8333.33 us

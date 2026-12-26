@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Makes ../order: what PCBWay and JLCPCB need. Run with KiCad's python: python export.py <kicad-cli.exe>"""
 import csv, math, os, re, shutil, subprocess, sys, tempfile, zipfile, pcbnew
 CLI = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); TOP = os.path.normpath(os.path.join(HERE, '..')); O = os.path.join(TOP, 'order'); J, W = os.path.join(O, 'jlcpcb'), os.path.join(O, 'pcbway')
