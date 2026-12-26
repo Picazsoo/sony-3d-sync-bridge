@@ -16,6 +16,7 @@ class SyncLock {
   void reset() { n_ = head_ = 0; misses_ = 0; k_ = 0; fitted_ = false; }
 
   void rising(int64_t t) {
+    if (n_ && t - last_ > 500000) { reset(); restarts++; }   // after an interruption the phase may be new
     if (n_ == 0) { push(t, 0); return; }
     double dt = (double)(t - last_);
     if (n_ < 8) {                        // no fit yet: only accept plausible, equal spacings
@@ -85,7 +86,7 @@ class BtClock {
  public:
   int conflicts = 0;
   void add(int64_t t0, int64_t t1, uint32_t clk28) {
-    if (have_) units_ += (clk28 - (uint32_t)units_) & 0x0FFFFFFF; else units_ = clk28;
+    if (have_) units_ += (clk28 - (uint32_t)units_) & 0x07FFFFFF; else units_ = clk28;
     double lo = (double)(units_ * 625 - t1), hi = (double)((units_ + 1) * 625 - t0);
     if (!have_) { lo_ = lo; hi_ = hi; have_ = true; }
     else {
@@ -110,7 +111,6 @@ struct Settings {
   int32_t shift = 2500;      // the first lens opens this long after the rising edge
   int32_t width = 5000;      // each lens is open for this long
   bool swap = true;          // true = right lens first after the rising edge, not yet confirmed on the HW40ES
-  double lag_max = 0;        // us, 0 = no limit: how far the announced instant may fall behind real time (see Shutter)
 };
 
 // The 17-byte shutter beacon of the 3D Synchronization Profile's Reference Protocol.
@@ -125,18 +125,27 @@ struct Beacon {
 
 // Turns the lock into beacons.
 //
-// Upstream found that glasses may ignore a moved sync instant but follow moved lens offsets at once. So the announced
-// instants stay on a fixed grid of exactly the announced period, and tracking and user tuning only move the offsets.
-// When the windows no longer fit inside the period, a new grid starts after a short spell of 2D beacons.
-// The announced instant also falls behind real time by whole periods, at half speed: upstream needed that for the right lens.
+// The instant's clock field counts 625 us slots, like the ESP32's Read_Clock, not the 312.5 us ticks of the profile: that is
+// what the glasses' behaviour points to (2026-12-26, SSG-5100GB). In ticks, recent instants lie in the future for them and
+// both lenses stay black, and with upstream's half-speed lag they run at a phase that is different for every grid.
+//
+// Upstream found that glasses may ignore a moved instant but follow moved lens offsets at once. So the announced instants stay on one fixed grid for as long as the period stays the same, also while the projector's signal is away, and
+// everything else (tracking, tuning, a new phase after a pause) only moves the offsets, anywhere within the period.
+// A window that would run past the end of the period is cut there, and the other eye's equally, to keep both as bright.
 class Shutter {
  public:
-  int regrids = 0;
-  double lag = 0;            // age of the last announced instant, us
-  double error = 0;          // how far the windows sit from the centre of their room
+  int grids = 0;             // grids started; more than one means the video mode changed
+  double at = 0, open = 0;   // offset of the left window and the width in use, us
 
   void stop() { on_ = false; }
-  bool active() const { return on_; }
+
+  // 2D: both lenses open. Keeps announcing the grid, in case the glasses go on counting.
+  Beacon clear(int64_t now, const BtClock &c) {
+    if (pa_ == 0) return Beacon::clear();
+    Beacon b = stamp(now, c);
+    b.lo = 0xFFFF; b.lc = b.ro = b.rc = 0;
+    return b;
+  }
 
   Beacon make(int64_t now, const SyncLock &s, const BtClock &c, const Settings &set) {
     double T = (double)now + c.offset();
@@ -145,16 +154,14 @@ class Shutter {
     double p = s.period() / div;
     double w = set.width, wmax = p / 2 - 400;
     if (w > wmax) w = wmax;
-    double room = (p / 2 - w) / 2;                           // offsets of the left window: room +- (room - 100)
-    // BT time at which the left lens opens. Exchanging the eyes moves everything by half a cycle, so the beacon always
-    // lists the left lens first: the first attempt, a beacon with the right lens first, did not change what was seen.
+    // BT time at which the left lens opens. Exchanging the eyes moves everything by half a cycle; the beacon always
+    // describes the left lens in the left fields.
     double want = s.edge() + c.offset() + set.shift + (set.swap ? p / 2 : 0);
 
-    if (on_ && fabs(p - pa_) > 3.0) on_ = false;             // another video mode
-    if (!on_) {
-      if (T < hold_) return Beacon::clear();
-      pa_ = quant(p); grid_ = want - room; on_ = true; t_period_ = T;
+    if (pa_ == 0 || fabs(p - pa_) > 3.0) {                   // first signal, or another video mode
+      pa_ = quant(p); grid_ = want - (p / 2 - w) / 2; grids++; on_ = false;
     }
+    if (!on_) { on_ = true; t_period_ = T; }                 // a fresh lock's period is still rough: keep the known one
     if (T - t_period_ > 60e6) {                              // follow slow crystal drift
       t_period_ = T;
       if (fabs(quant(p) - pa_) > 0.001) {
@@ -162,32 +169,43 @@ class Shutter {
         pa_ = quant(p);
       }
     }
-    double lo = want - grid_;
-    lo -= floor((lo - room) / pa_ + 0.5) * pa_;              // nearest to the centre
-    error = lo - room;
-    if (fabs(error) > room - 100) {
-      on_ = false; hold_ = T + 1.5e6; regrids++;
-      return Beacon::clear();
-    }
-    double behind = 0.5 * (double)now;
-    if (set.lag_max > 0) behind = fmod(behind, set.lag_max);
-    double n = floor((T - grid_) / pa_) - floor(behind / pa_);
-    double ref = grid_ + n * pa_;
-    lag = T - ref;
-    double ticks = floor(ref / 312.5);
-    Beacon b;
-    b.clk = (uint32_t)((int64_t)ticks & 0x0FFFFFFF);
-    b.phase = (uint16_t)lround(ref - ticks * 312.5);
-    uint16_t l1 = (uint16_t)lround(lo), l2 = (uint16_t)lround(lo + w);
-    uint16_t r1 = (uint16_t)lround(lo + pa_ / 2), r2 = (uint16_t)lround(lo + pa_ / 2 + w);
-    b.lo = l1; b.lc = l2; b.ro = r1; b.rc = r2;
-    b.period = (uint16_t)floor(pa_);
-    b.frac = (uint8_t)lround((pa_ - floor(pa_)) * 256);
+    double lo = wrap(want - grid_), ro = wrap(lo + pa_ / 2);
+    double end = pa_ - 100, cut = 0;                         // where the period ends for a window
+    for (double a : {lo, ro})
+      if (a + w > end) {
+        double before = end - a, after = a + w - pa_;        // what fits at the end, or at the start of the period
+        cut = w - (before > after ? before : after);
+      }
+    // The straddling window keeps its longer part; the other eye loses the same part.
+    double head = 0, tail = 0;
+    for (double a : {lo, ro})
+      if (a + w > end) { if (end - a > a + w - pa_) tail = cut; else head = cut; }
+    lo = wrap(lo + head); ro = wrap(ro + head);
+    at = lo; open = w - head - tail;
+    Beacon b = stamp(now, c);
+    b.lo = (uint16_t)lround(lo); b.lc = (uint16_t)lround(lo + open);
+    b.ro = (uint16_t)lround(ro); b.rc = (uint16_t)lround(ro + open);
     return b;
   }
 
  private:
   bool on_ = false;
-  double pa_ = 0, grid_ = 0, hold_ = 0, t_period_ = 0;
+  double pa_ = 0, grid_ = 0, t_period_ = 0;
   static double quant(double p) { return floor(p * 256 + 0.5) / 256; }
+  double wrap(double x) const { return x - floor(x / pa_) * pa_; }
+
+  // The newest instant whose rest within its slot fits the profile's 0..312 us for the phase field.
+  Beacon stamp(int64_t now, const BtClock &c) {
+    double T = (double)now + c.offset(), n = floor((T - grid_) / pa_), ref = 0, slot = 0;
+    for (int i = 0; i < 40; i++) {
+      ref = grid_ + (n - i) * pa_; slot = floor(ref / 625);
+      if (ref - slot * 625 < 312) break;
+    }
+    Beacon b = Beacon::clear();
+    b.clk = (uint32_t)((int64_t)slot & 0x07FFFFFF);
+    b.phase = (uint16_t)lround(ref - slot * 625);
+    b.period = (uint16_t)floor(pa_);
+    b.frac = (uint8_t)lround((pa_ - floor(pa_)) * 256);
+    return b;
+  }
 };

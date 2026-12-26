@@ -11,7 +11,7 @@
 // Serial (115200): shift <us>, width <us>, swap, wifi on|off, sim, real, status. Settings are kept in flash.
 // Desk test without a projector: "lamp" (60 Hz) or "lamp48" flashes the LED only while the left lens should be open, so
 // through the glasses the left eye sees it and the right eye does not. "lamp <us>" moves the flash, "gap" interrupts the
-// signal for 3 s, "lagmax <s>" limits the age of the announced instant (0 = no limit). "real" ends it. Not kept in flash.
+// signal for 3 s. "real" ends it. Not kept in flash.
 // LED (GPIO2): on = locked to the projector, slow blink = no 3D signal (lenses stay open).
 // GPIO26 is left free for an IR LED driver for the Sony IR glasses.
 //
@@ -188,9 +188,9 @@ static void use_pin(int pin) {
 static void status() {
   int64_t now = esp_timer_get_time();
   Serial.printf("%s | %s, period %.3f us, jitter %.1f us, edges %d, relocks %d | clock +-%.0f us, conflicts %d | "
-                "windows %+.0f us, regrids %d, instant %.1f s old | beacons %u, errors %u | shift %d width %d swap %d | wifi %d, heap %u\n",
+                "left opens at %.0f for %.0f us, grids %d | beacons %u, errors %u | shift %d width %d swap %d | wifi %d, heap %u\n",
                 bt_ok ? "BT ok" : "BT FAILED", lock_.locked(now) ? "LOCKED" : "no lock", lock_.period(), lock_.rms(),
-                lock_.count(), lock_.restarts, btclk.spread() / 2, btclk.conflicts, shutter.error, shutter.regrids, shutter.lag / 1e6,
+                lock_.count(), lock_.restarts, btclk.spread() / 2, btclk.conflicts, shutter.at, shutter.open, shutter.grids,
                 beacons, hci_errors, (int)set_.shift, (int)set_.width, set_.swap, WiFi.getMode() != WIFI_OFF, ESP.getFreeHeap());
 }
 
@@ -246,11 +246,10 @@ static void command(String s) {
   }
   else if (s.startsWith("lamp ") && lamp) { lamp_at = s.substring(5).toInt(); lamp_set(); Serial.printf("lamp moved %d us\n", lamp_at); }
   else if (s == "gap" && lamp) { ledc_timer_pause(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); gap_end = millis() + 3007; Serial.println("signal gap"); }
-  else if (s.startsWith("lagmax ")) { set_.lag_max = s.substring(7).toFloat() * 1e6; Serial.printf("lagmax %.1f s\n", set_.lag_max / 1e6); }
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
   else if (s == "real") { lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
   else if (s == "status") status();
-  else Serial.println("commands: shift <us>, width <us>, swap, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap, lagmax <s>");
+  else Serial.println("commands: shift <us>, width <us>, swap, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
 }
 
 static void jumpers() {
@@ -314,7 +313,7 @@ void loop() {
     now = esp_timer_get_time();
     Beacon b = Beacon::clear();
     if (lock_.locked(now) && btclk.ready()) b = shutter.make(now, lock_, btclk, set_);
-    else shutter.stop();
+    else { shutter.stop(); if (btclk.ready()) b = shutter.clear(now, btclk); }
     if (send_beacon(b)) beacons++;
   }
 
