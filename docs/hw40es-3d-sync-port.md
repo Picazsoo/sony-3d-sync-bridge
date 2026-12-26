@@ -42,35 +42,74 @@ seen to stop while the cable is plugged in.
 | SYNC (pin 4), 3D playing, "3D SYNC Output" = Standard | 1.441 V average (DC range) |
 | SYNC (pin 4), 3D playing, "3D SYNC Output" = Option | 1.312 V average (DC range) |
 
-## Captured waveform (2026-12-25, ESP32, about 60 Hz 3D content)
+## The 3D sync signal
 
-SYNC is a **plain square wave, one cycle per 16.68 ms, with no Sony tokens on the wire** in either menu
-setting. The emitter makes the coded IR itself.
+SYNC (pin 4) is a **plain square wave of 3.3 V logic. One cycle is one pair of pictures, left then right**, and the
+rising edge marks the start. There is no code on the wire: Sony's IR tokens are made in the emitter, not in the projector's
+sync output. Recorded on 2026-12-25 with an ESP32, 60 Hz content.
 
-| Setting | High | Low | Period | Frequency |
-|---|---|---|---|---|
-| Standard | 7.274 ms | 9.414 ms | 16.6835 ms | 59.939 Hz |
-| Option | 6.623 ms | 10.065 ms | 16.6835 ms | 59.939 Hz |
+```
+ 60 Hz content, Standard, times in ms after the rising edge
 
-- Switching Standard to Option (caught live in one capture) moves the rising edge about 0.77 ms later and the
-  falling edge about 0.12 ms later.
-- Each edge moves by up to about 15 us from cycle to cycle (steps of 7 to 8 us, 3.8 us rms). The average period
-  is steady to about 1 ppm between recordings, so a bridge should average many cycles.
-- The period is in ESP32 crystal time, which is also the Bluetooth clock's, so no conversion is needed.
-- The last Option capture ends with six missing pulses and then drifting edges, probably 3D being stopped.
-- Lens timing, from the bridge test on 2026-12-26: opening the lenses 2.5 ms after the rising edge and half a cycle later,
-  5 ms each, looked perfect with a 3D Blu-ray (Standard) with the glasses worn back to front. The **left** eye
-  comes first: with the timing fixed, right first was inside out every time, see [test-plan.md](test-plan.md).
-- Not known: the exact limits of each eye's picture, and the port's waveform and rate with 24p films.
+        0            7.27                16.68           23.96
+        ┌─────────────┐                    ┌─────────────┐
+ SYNC   │    high     │        low         │             │
+     ───┘             └────────────────────┘             └────
+
+ left       ┌────────┐                         ┌────────┐
+ lens   ────┘        └─────────────────────────┘        └─────
+           2.5      7.5
+ right                     ┌────────┐
+ lens   ───────────────────┘        └─────────────────────────
+                         10.84    15.84
+```
+
+The lens times are what our bridge uses, not something the projector sends.
+
+| Setting | High | Low | Period | Pairs per second | 3.3 V x high share | Multimeter |
+|---|---|---|---|---|---|---|
+| Standard | 7.274 ms | 9.414 ms | 16.6835 ms | 59.939 | 1.44 V | 1.441 V |
+| Option | 6.623 ms | 10.065 ms | 16.6835 ms | 59.939 | 1.31 V | 1.312 V |
+
+High and low are the most common single values, the period is the long-term average. The multimeter readings fit a high
+level of 3.3 V, so the waveform and the voltages agree.
+
+**Rate follows the content:**
+
+| Content | Pairs per second | Period | Pictures per second, both eyes |
+|---|---|---|---|
+| 60 Hz, side by side (Google TV) | 59.94 | 16.68 ms | 119.9 |
+| 3D Blu-ray, 24p | 47.95 | 20.85 ms | 95.9, so each film frame is shown twice per eye |
+
+The 60 Hz row comes from the recordings. For the Blu-ray the bridge measured only the rate on 2026-12-26; how long the
+signal is high then has not been recorded.
+
+**Which eye:** the left eye's picture belongs to the first half of the cycle. Opening the right lens first was inside out
+every time on the projector, see [test-plan.md](test-plan.md). Left first has not been looked at there since.
+
+**Jitter:** single edges come in steps of 7 to 8 us and move by up to about 15 us (3.8 us rms). The average period is
+steady to about 1 ppm between recordings, so a receiver should average many cycles instead of following single edges. The
+period is in ESP32 crystal time.
+
+**Changes and gaps:**
+- Switching Standard to Option (caught live in one recording) moves the rising edge about 0.77 ms later and the falling
+  edge about 0.12 ms later. The lens timing was found on Standard, so stay on it.
+- The last Option recording ends with six missing pulses and then drifting edges, probably 3D being stopped. A
+  receiver must expect the signal to stop and to come back at any point of the cycle.
+
+**To use it in another project:** pull DET low through about 200 Ω, read pin 4 through 1 kΩ, trigger on rising edges only,
+fit a line through the last few hundred, open the left lens 2.5 ms after the fitted edge and the right lens half a period
+after that, 5 ms each. Not known: the exact limits of each eye's picture.
 
 Raw recordings are in [captures/2026-12-25-hw40es](captures/2026-12-25-hw40es): 002 and 003 are Standard, 004 is
-Option. 003_03 contains the switch. The content was a Google TV home screen shown as side-by-side 3D.
+Option. 003_03 contains the switch. The content was a Google TV home screen shown as side-by-side 3D. Each file is a row
+of little-endian 32-bit words, one per edge: the lowest bit is the new level (1 = high), the other bits are the time in us.
 
 ## "3D SYNC Output" menu
 
 The projector's menu can switch the port's signal ([manual, page 42](https://www.manualsdir.com/manuals/444487/sony-vpl-hw40es.html?page=42)):
 **Standard** (default) suits the built-in transmitter and the TMR-PJ2, **Option** is for other transmitters.
-Both send a plain square wave with slightly different edge positions (see above).
+Both send a plain square wave with slightly different edge positions, see [the signal](#the-3d-sync-signal).
 
 ## Measuring safely
 

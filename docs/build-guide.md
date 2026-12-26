@@ -120,7 +120,7 @@ so looking through them is the only way to check.
 
 ## How it works
 
-1. **Sync in.** The port carries a plain square wave, one cycle per left+right pair: 59.94 Hz with 60 Hz content,
+1. **Sync in.** The port carries a plain square wave, one cycle per left+right pair: 59.94 Hz with 60 Hz content, 47.95 Hz with a film. At 60 Hz it is
    high for 7.27 ms and low for 9.41 ms on Standard. The firmware timestamps rising edges and fits a line through the
    last 512 of them. That averages out the projector's jitter and gives the period to well under 1 ppm.
 2. **Lens timing.** One lens opens 2.5 ms after the rising edge and the other half a cycle later, each for 5 ms. Swapping the
@@ -133,7 +133,7 @@ so looking through them is the only way to check.
    slots; with 312.5 us ticks, as the profile describes it, the lenses ran at a random phase.
 5. **Slow content.** Glasses fail above about 32.7 ms per pair, so slower sync is announced at a multiple of its rate.
 
-The port's details are in [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md), the Bluetooth and Sony IR protocols in
+The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are described in [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md), the Bluetooth and Sony IR protocols in
 [protocols.md](protocols.md), and the test log in [test-plan.md](test-plan.md).
 
 ## How we got here
