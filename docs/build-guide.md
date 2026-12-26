@@ -164,7 +164,7 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 
 The built-in infrared stops while the bridge is plugged in, so for the Sony IR glasses the bridge would have to send
 Sony's coded pulses itself. GPIO26 is reserved for an IR LED driver and the codes are in [protocols.md](protocols.md).
-Nothing has been built. The alternative is to buy more Bluetooth glasses and stop using the infrared ones, which needs no
+Board rev 3 has an infrared sender and receiver, but it has not been built and the firmware has no infrared code. The alternative is to buy more Bluetooth glasses and stop using the infrared ones, which needs no
 further work on the bridge: see [which glasses to buy](hardware.md#glasses).
 
 ## Credits

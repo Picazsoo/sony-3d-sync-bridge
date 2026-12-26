@@ -18,7 +18,9 @@ for f in sorted(b.GetFootprints(), key=lambda f: (re.sub(r'\d', '', f.GetReferen
     ref, name, a = f.GetReference(), str(f.GetFPID().GetLibItemName()), f.GetOrientationDegrees(); x, y = mm(f.GetPosition().x), mm(f.GetPosition().y)
     if ref == 'J2':                               # origin is pin 1; use the middle of the eight pins
         n = [p.GetPosition() for p in f.Pads() if p.GetNumber() in list('12345678')]; x, y = mm(sum(p.x for p in n) / 8), mm(sum(p.y for p in n) / 8)
-    groups.setdefault((f.GetFieldText('LCSC'), 'Button' if ref.startswith('SW') else f.GetValue()), []).append((ref, name, f.GetFieldText('Manufacturer'), f.GetFieldText('MPN'), any(p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH for p in f.Pads()) and ref == 'J2'))
+    if name.startswith('LED_D5'):                 # origin is one leg; use the middle
+        n = [p.GetPosition() for p in f.Pads()]; x, y = mm(sum(p.x for p in n) / 2), mm(sum(p.y for p in n) / 2)
+    groups.setdefault((f.GetFieldText('LCSC'), 'Button' if ref.startswith('SW') else f.GetValue()), []).append((ref, name, f.GetFieldText('Manufacturer'), f.GetFieldText('MPN'), ref == 'J2' or name.startswith('LED_D5')))
     pw.append([ref, '%.3f' % x, '%.3f' % -y, 'Top', '%g' % (a % 360)])
     turn, sx, sy = next((r[1:] for r in TURN if name.startswith(r[0])), (0, 0, 0)); c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
     jl.append([ref, '%.3fmm' % (x + sx * c + sy * d), '%.3fmm' % -(y - sx * d + sy * c), 'Top', '%g' % ((a + turn) % 360)])
@@ -28,9 +30,10 @@ w('jlcpcb/3-placement.csv', ['Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'
 w('jlcpcb/2-bom.csv', ['Comment', 'Designator', 'Footprint', 'JLCPCB Part #'], [[v, ','.join(r[0] for r in g), g[0][1], c] for (c, v), g in groups.items()])
 w('pcbway/2-bom.csv', ['Item', 'Designator', 'Qty', 'Manufacturer', 'Mfg Part #', 'Value', 'Package', 'Type', 'LCSC Part #'],
   [[i + 1, ','.join(r[0] for r in g), len(g), g[0][2], g[0][3], v, g[0][1], 'THT' if g[0][4] else 'SMD', c] for i, ((c, v), g) in enumerate(groups.items())])
+THT = sum(r[4] for g in groups.values() for r in g); SMD = len(pw) - THT
 print(len(pw), 'parts,', len(groups), 'different')
 
-COMMON = """Board: 64 x 36 mm, 2 layers, FR-4, 1.6 mm thick, 1 oz copper, any colour (green is usually cheapest).
+COMMON = """Board: 64 x 48 mm, 2 layers, FR-4, 1.6 mm thick, 1 oz copper, any colour (green is usually cheapest).
 Finish: lead-free HASL (or ENIG). Smallest hole 0.3 mm, smallest track 0.2 mm, smallest gap 0.15 mm.
 Different designs in the file: 1. Delivery format: single pieces. Vias: tented.
 """
@@ -39,16 +42,17 @@ BOARD = COMMON.replace('\n', '\n   ').rstrip()
 note(J, "JLCPCB - cart.jlcpcb.com/quote\n\n1. Upload 1-gerbers.zip.\n2. " + BOARD + """
 3. Switch on PCB Assembly: top side, quantity 2. Pick Standard: the ESP32 module is left out with Economic. Confirm Parts Placement: Yes.
 4. Upload 2-bom.csv and 3-placement.csv.
-5. Every part must be found (30 parts, 20 different). J3 and TP1-TP4 are left empty on purpose.
-6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, J1, J2.
-""")
+5. Every part must be found (%d parts, %d different). J3 and TP1-TP5 are left empty on purpose.
+6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, J1, J2, and the infrared parts: D4-D7 flat side (cathode) to the left, D8, U4, U5, Q3.
+""" % (len(pw), len(groups)))
 note(W, "PCBWay - pcbway.com, PCB Assembly quote\n\n1. " + BOARD + """
-2. Assembly: turnkey (PCBWay buys the parts), top side, quantity 5. Different parts: 20. SMD parts per board: 29. Through-hole parts per board: 1.
+2. Assembly: turnkey (PCBWay buys the parts), top side, quantity 5. Different parts: %d. SMD parts per board: %d. Through-hole parts per board: %d.
 3. Upload 1-gerbers.zip, 2-bom.csv and 3-placement.txt. Add board-picture.png if there is room for another file.
 4. Paste this as the note to the factory:
 
-   J3 and TP1-TP4 are intentionally not fitted. Placement angles are KiCad angles, coordinates in mm.
+   J3 and TP1-TP5 are intentionally not fitted. Placement angles are KiCad angles, coordinates in mm.
    Please follow the pin 1 marks on the silkscreen. D3: the cathode is pad 1, connected to GND, at the closed end of the outline.
+   D4-D7: the cathode (flat side of the LED) is pad 1, at the flat side of the outline. Mount them upright.
    The U1 antenna points to the board edge without copper. Do not replace U1 with an S3, C3 or C6 module.
    Please ask before replacing any part and send photos of the first assembled board for approval.
-""")
+""" % (len(groups), SMD, THT))

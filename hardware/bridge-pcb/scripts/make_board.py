@@ -5,7 +5,7 @@ import numpy as np, pcbnew
 from pcbnew import ToMM, VECTOR2I
 def MM(v): return pcbnew.FromMM(float(v))
 SHARE, NETLIST = sys.argv[1:3]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-W, H, STRIP = 64.0, 36.0, 57.75                 # STRIP: right of this only the antenna, no copper
+W, H, STRIP, DY = 64.0, 48.0, 57.75, 12.0                 # STRIP: right of this only the antenna, no copper
 PLACE = {  # ref: x, y, rotation
  'J2': (8.0, 13.6, 90), 'J1': (26, 32.55, 0), 'U1': (51.25, 13, 270), 'U2': (25.6, 12.2, 0), 'C5': (25.6, 5.2, 180),
  'R1': (18.9, 10.6, 0), 'D2': (19.5, 7.9, 0), 'R2': (18.9, 13.2, 0),
@@ -17,11 +17,19 @@ PLACE = {  # ref: x, y, rotation
  'R8': (39.6, 25.6, 180), 'R9': (43.6, 25.6, 180), 'SW1': (53.2, 31.7, 0), 'SW2': (45.4, 31.7, 0), 'SW3': (37.6, 31.7, 0),
  'R10': (34.6, 20.6, 90), 'D3': (34.6, 24.6, 90),
 }
-HOLES = [(20.5, 2.8), (3.4, 25.0), (53.2, 25.75)]
-LABELS = [('RESET', 53.2, 35.3, .8), ('BOOT', 45.4, 35.3, .8), ('SWAP EYES', 37.6, 35.3, .8), ('LOCK', 34.6, 27, .8), ('3D SYNC', 14, 19.7, 1),
-          ('HW40ES 3D bridge  rev 2', 10.5, 21.5, 1), ('USB-C', 26, 21, .8),
-          ('SYNC', 25.4, 3.5, .8), ('EN', 28.6, 3.5, .8), ('TX', 31.8, 3.5, .8), ('RX', 35, 3.5, .8)]
-WIDE = {'VBUS': .5, '+5V': .5, '+3V3': .5}; SIG = .2; CLR = .17; VIA, DRILL = .6, .3; G = .1
+PLACE = {k: (x, y + DY, r) for k, (x, y, r) in PLACE.items()}      # rev 2 layout moved down, infrared in the new strip above it
+PLACE.update({
+ 'D4': (2.73, 3.4, 0), 'D5': (9.73, 3.4, 0), 'D6': (16.73, 3.4, 0), 'D7': (23.73, 3.4, 0),
+ 'Q3': (3.0, 8.9, 0), 'C7': (6.6, 7.9, 180), 'R15': (6.6, 9.6, 180), 'R11': (10.8, 7.9, 0), 'R12': (10.8, 10.3, 0), 'R13': (15.9, 7.9, 0), 'R14': (15.9, 10.3, 0), 'C8': (20.6, 8.1, 0),
+ 'D8': (34, 3.0, 180), 'U4': (41.5, 3.0, 0), 'R16': (41.5, 5.9, 0), 'C10': (41.5, 7.4, 0), 'C15': (45.6, 1.6, 0), 'C12': (45.4, 5.9, 0), 'R19': (45.4, 7.4, 0),
+ 'U5': (51.0, 3.0, 0), 'R20': (51.0, 5.9, 180), 'R21': (51.0, 7.4, 0), 'C13': (51.0, 8.9, 0), 'C16': (55.4, 1.6, 0),
+ 'R17': (33, 7.2, 0), 'R18': (36.6, 7.2, 0), 'C11': (36.6, 8.7, 0), 'R22': (33, 8.7, 0), 'C14': (30.0, 7.2, 0), 'TP5': (38.2, 13.8, 0),
+})
+HOLES = [(x, y + DY) for x, y in [(20.5, 2.8), (3.4, 25.0), (53.2, 25.75)]]
+LABELS = [(t, x, y + DY, s) for t, x, y, s in [('RESET', 53.2, 35.3, .8), ('BOOT', 45.4, 35.3, .8), ('SWAP EYES', 37.6, 35.3, .8), ('LOCK', 34.6, 27, .8), ('3D SYNC', 14, 19.7, 1),
+          ('HW40ES 3D bridge  rev 3', 10.5, 21.5, 1), ('USB-C', 26, 21, .8),
+          ('SYNC', 25.4, 3.5, .8), ('EN', 28.6, 3.5, .8), ('TX', 31.8, 3.5, .8), ('RX', 35, 3.5, .8), ('IR', 36.7, .4, .8)]] + [('IR OUT', 25, 8.2, .8), ('IR IN', 29.2, 5.4, .8)]
+WIDE = {'VBUS': .5, '+5V': .5, '+3V3': .5, 'IR_K': .6, 'IR_A1': .5, 'IR_A2': .5, 'IR_M1': .5, 'IR_M2': .5}; SIG = .2; CLR = .17; VIA, DRILL = .6, .3; G = .1
 
 b = pcbnew.CreateEmptyBoard(); ds = b.GetDesignSettings()
 ds.m_MinClearance = MM(.15); ds.m_TrackMinWidth = MM(.2); ds.m_ViasMinSize = MM(.6); ds.m_MinThroughDrill = MM(.3); ds.m_CopperEdgeClearance = MM(.3)
@@ -61,8 +69,8 @@ def text(t, x, y, sz, layer=pcbnew.F_SilkS, just=None):
     if layer == pcbnew.B_SilkS: q.SetMirrored(True)
     b.Add(q)
 for l in LABELS: text(*l)
-for i, t in enumerate(('3V3', 'GND', '25', '32', '26', '5V')): text(t, 3.4 + 2.54 * i, 31.4, .8)
-text('RJ45 pins 1+2: 12.9 V, not connected', 27, 19.5, 1, pcbnew.B_SilkS)
+for i, t in enumerate(('3V3', 'GND', '25', '32', '26', '5V')): text(t, 3.4 + 2.54 * i, 31.4 + DY, .8)
+text('RJ45 pins 1+2: 12.9 V, not connected', 27, 19.5 + DY, 1, pcbnew.B_SilkS)
 
 # ---- router: shortest path on a 0.1 mm grid, two layers
 nx, ny = int(W / G) + 1, int(H / G) + 1
@@ -166,7 +174,7 @@ placed = []; done = set()
 for n, lay, d, name, p in pads:
     k = (p.GetPosition().x, p.GetPosition().y)
     if n == 'GND' and lay == (0,) and not name.startswith('U1.39') and k not in done: done.add(k); ground_stub(d, name)
-ORDER = ['USB_DM', 'USB_DP', 'VBUS', '+5V', 'CC1', 'CC2', 'DET', 'SYNC_IN', 'Q1B', 'Q2B', 'DTR', 'RTS', 'LED_A', 'LED', 'U0RXD', 'U0TXD', 'EN', 'IO0', 'SWAP', 'SYNC', '+3V3', 'IO25', 'IO32', 'IO26']
+ORDER = ['IO26', 'IR_PD', 'IR_S1', 'IR_FB', 'IR_C', 'IR_AC', 'IR_REF', 'IR_M1', 'IR_M2', 'IR_K', 'IR_A1', 'IR_A2', 'IR_G', 'USB_DM', 'USB_DP', 'VBUS', '+5V', 'CC1', 'CC2', 'DET', 'SYNC_IN', 'Q1B', 'Q2B', 'DTR', 'RTS', 'LED_A', 'LED', 'U0RXD', 'U0TXD', 'EN', 'IO0', 'SWAP', 'SYNC', '+3V3', '+3V3A', 'IR_RX', 'IO25', 'IO32']
 if len(sys.argv) > 3: OUT = sys.argv[3]; ORDER = sys.argv[4].split(',') + [n for n in ORDER if n not in sys.argv[4].split(',')]
 bad = []
 for n in ORDER:
@@ -187,7 +195,7 @@ for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
     for x, y in ((.5, .5), (STRIP - .1, .5), (STRIP - .1, H - .5), (.5, H - .5)): o.Append(MM(x), MM(y))
     b.Add(z)
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
-b.GetTitleBlock().SetTitle('HW40ES 3D sync to Bluetooth bridge'); b.GetTitleBlock().SetRevision('2')
+b.GetTitleBlock().SetTitle('HW40ES 3D sync to Bluetooth bridge'); b.GetTitleBlock().SetRevision('3')
 pcbnew.SaveBoard(os.path.join(OUT, 'bridge.kicad_pcb'), b)
 print('ground vias', len(placed), 'not routed', bad)
 

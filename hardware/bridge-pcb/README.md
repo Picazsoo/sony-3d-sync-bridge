@@ -1,6 +1,6 @@
-# Bridge board (rev 2)
+# Bridge board (rev 3)
 
-One factory-made board that replaces the ESP32 dev board and the breadboard: ESP32-WROOM-32E module soldered on, USB-C for power and programming, RJ45 socket for the projector's 3D SYNC port. 64 x 36 mm, two layers, all parts on top. **Not built or tested yet.**
+One factory-made board that replaces the ESP32 dev board and the breadboard: ESP32-WROOM-32E module soldered on, USB-C for power and programming, RJ45 socket for the projector's 3D SYNC port. 64 x 48 mm, two layers, all parts on top. **Not built or tested yet.**
 
 ![Board](board.png)
 
@@ -12,11 +12,15 @@ One factory-made board that replaces the ESP32 dev board and the breadboard: ESP
 | RESET, BOOT | Rarely needed; programming over USB resets the board by itself |
 | LOCK | Blue status light, GPIO2 |
 | SYNC, EN, TX, RX pads | Bare test pads for a multimeter or logic analyser |
-| Six holes, not fitted | 3V3, GND, GPIO25 (later), GPIO32 (earlier), GPIO26 (kept for IR), 5V |
+| IR OUT | Four 5 mm infrared LEDs (Osram SFH 4550, 850 nm), about 0.25 A in short pulses, on GPIO26. Beam only +-3 degrees: bend the legs so they point at the screen |
+| IR IN | Photodiode and amplifier on GPIO34, for recording infrared signals. Rests at 0.3 V, light pulses go up. Test pad IR |
+| Six holes, not fitted | 3V3, GND, GPIO25 (later), GPIO32 (earlier), GPIO26 (shared with the infrared LEDs), 5V |
 
 The wiring to the ESP32 is the same as on the breadboard (sync on GPIO27 through 1 kOhm, 200 Ohm from pin 3 to GND), so the firmware runs unchanged. Added: protection diodes on the sync and USB lines, and a 0.75 A resettable fuse on the USB power.
 
-Rev 2 (2026-12-26) added the fuse and the test pads. Nothing else changed in the circuit.
+Rev 2 (2026-12-26) added the fuse and the test pads. Rev 3 (2026-12-26) added the infrared sender and receiver in a new 12 mm strip along the top; the rev 2 part moved down unchanged. Rev 2 is git tag `pcb-rev2`.
+
+Infrared notes: the firmware has no infrared code yet. C7 passes only pulses to the LED switch, so a stuck pin cannot leave the LEDs on. The receiver takes raw light pulses, not a 38 kHz remote-control carrier. It also sees the board's own LEDs. The projector's built-in emitter has twelve LEDs, so expect less range.
 
 ## Ordering
 
@@ -24,7 +28,7 @@ One folder per factory: `order/jlcpcb/` and `order/pcbway/`. Each has the board 
 
 Before paying:
 
-1. All 20 different parts must be found and in stock.
+1. All 29 different parts must be found and in stock.
 2. In JLCPCB's placement preview, check that U1's antenna points to the bare end of the board, that pin 1 of U1, U2, U3, D1, D2, Q1, Q2 is at the small white triangle, that the USB and RJ45 openings face the board edges, and that D3's cathode is at the closed end of its outline. The turns and shifts in the file were corrected against JLCPCB's own preview on 2026-12-26, where every part then lined up with its pads.
 3. Order the smallest batch.
 
