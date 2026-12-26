@@ -9,8 +9,9 @@ with zipfile.ZipFile(os.path.join(J, '1-gerbers.zip'), 'w', zipfile.ZIP_DEFLATED
     for f in sorted(f for f in os.listdir(t) if not f.endswith('.gbrjob')): z.write(os.path.join(t, f), f)
 shutil.rmtree(t); shutil.copy(os.path.join(J, '1-gerbers.zip'), W)
 for d in (J, W): shutil.copy(os.path.join(TOP, 'board.png'), os.path.join(d, 'board-picture.png'))
-# JLCPCB draws some parts turned compared with KiCad (published list: github.com/matthewlai/JLCKicadTools). Check their preview all the same.
-TURN = [('SOT-23', -90), ('SOIC-', 270), ('USB_C_Receptacle_HRO', 180), ('ESP32-W', 270), ('RJ45_R-RJ45R08P', 180)]
+# JLCPCB draws some parts turned or with another reference point than KiCad: (footprint, turn, shift x, shift y in the footprint's own unrotated frame).
+# Measured from their 3D preview on 2026-12-26; anything not listed sat right on its pads.
+TURN = [('SOT-23-', -90, 0, 0), ('SOT-23', 180, 0, 0), ('SOIC-', 270, 0, 0), ('USB_C_Receptacle_HRO', 0, 0, -1.13), ('ESP32-W', 270, 0, 3.62), ('RJ45_R-RJ45R08P', 180, 0, 0)]
 b = pcbnew.LoadBoard(PCB); mm = pcbnew.ToMM; groups, pw, jl = {}, [], []
 for f in sorted(b.GetFootprints(), key=lambda f: (re.sub(r'\d', '', f.GetReference()), int(re.sub(r'\D', '', f.GetReference())))):
     if not f.HasField('LCSC') or f.IsDNP(): continue
@@ -19,7 +20,8 @@ for f in sorted(b.GetFootprints(), key=lambda f: (re.sub(r'\d', '', f.GetReferen
         n = [p.GetPosition() for p in f.Pads() if p.GetNumber() in list('12345678')]; x, y = mm(sum(p.x for p in n) / 8), mm(sum(p.y for p in n) / 8)
     groups.setdefault((f.GetFieldText('LCSC'), 'Button' if ref.startswith('SW') else f.GetValue()), []).append((ref, name, f.GetFieldText('Manufacturer'), f.GetFieldText('MPN'), any(p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH for p in f.Pads()) and ref == 'J2'))
     pw.append([ref, '%.3f' % x, '%.3f' % -y, 'Top', '%g' % (a % 360)])
-    jl.append([ref, '%.3fmm' % x, '%.3fmm' % -y, 'Top', '%g' % ((a + next((r for k, r in TURN if name.startswith(k)), 0)) % 360)])
+    turn, sx, sy = next((r[1:] for r in TURN if name.startswith(r[0])), (0, 0, 0)); c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
+    jl.append([ref, '%.3fmm' % (x + sx * c + sy * d), '%.3fmm' % -(y - sx * d + sy * c), 'Top', '%g' % ((a + turn) % 360)])
 def w(name, head, rows, sep=','): csv.writer(open(os.path.join(O, name), 'w', newline='', encoding='utf-8'), delimiter=sep).writerows([head] + rows)
 w('pcbway/3-placement.txt', ['Designator', 'Mid X (mm)', 'Mid Y (mm)', 'Layer', 'Rotation'], pw, '\t')
 w('jlcpcb/3-placement.csv', ['Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'], jl)
