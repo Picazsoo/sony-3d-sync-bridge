@@ -30,6 +30,7 @@ Pins 1 and 2 of the port carry 12.9 V, so read the wiring section before connect
 - `docs/protocols.md` Bluetooth 3D and Sony infrared protocols
 - `docs/test-plan.md` tests and their results
 - `docs/hardware.md` parts, and which glasses should work
+- `hardware/bridge-pcb/` a factory-made board for the bridge, designed but not built yet
 - `docs/captures/` recordings of the projector's sync signal
 - `firmware/bridge/` the bridge (PlatformIO). `run_host_test.sh` tests its timing on Linux or WSL
 - `firmware/sync_capture_mpy/` MicroPython recorder for the sync pin, and the PC tool that analyses it
