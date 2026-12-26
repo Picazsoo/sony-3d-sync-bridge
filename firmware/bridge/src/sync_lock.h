@@ -110,7 +110,7 @@ class BtClock {
 struct Settings {
   int32_t shift = 2500;      // the first lens opens this long after the rising edge
   int32_t width = 5000;      // each lens is open for this long
-  bool swap = true;          // true = right lens first after the rising edge, not yet confirmed on the HW40ES
+  bool swap = false;         // false = left lens first after the rising edge, as the HW40ES needs
   bool fresh = true;         // true = start a new, centred grid after every interruption (full lens time)
 };
 
