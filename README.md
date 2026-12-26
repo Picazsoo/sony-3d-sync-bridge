@@ -36,7 +36,7 @@ maker, show the same kind of port. Except for the HW30ES, the pinout has not bee
 | VPL-VW1100ES | yes: [a 3D SYNC port](https://www.projectorcentral.com/pdf/projector_manual_7843.pdf), RJ45 going by a [third-party cable](https://www.hi-shock.de/en/rj45/3-pin-cable-for-sony-hw40-hw55-vw1100) | should work: same emitter and the same "3D SYNC Output" menu |
 | VPL-GT100 | [yes](https://pdf.myprojectorlamps.com/projector-manuals/pdf/SONY/VPL-GT100.pdf) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
 | VPL-HW45ES, HW65ES, VW300ES and most later models | not needed | **no bridge needed**: they drive Bluetooth glasses such as the Sony TDG-BT500A themselves. See [Sony's list](https://www.sony.com/electronics/support/articles/00276204) |
-| VPL-XW6000ES, XW7000ES | no, a 3.5 mm "3D SYNC OUT" jack | may work with other wiring: the leaflet of Hi-Shock's 3D RF Pro emitter lists cables for these and for the HW40ES, so the sync signal is probably similar. Voltage and jack contacts are unknown, so measure first |
+| VPL-XW6000ES, XW7000ES | no, a 3.5 mm "3D SYNC OUT" jack | may work with other wiring: the leaflet of Hi-Shock's 3D RF Pro emitter lists cables for these and for the HW40ES, so the sync signal is probably similar. A home-made cable for that emitter uses a mono plug, apparently with sync on the tip and ground on the sleeve. Whether the signal is 3.3 V or 5 V is unknown, so measure first |
 
 The bridge is for Sony projectors that only drive infrared glasses (TDG-PJ1 in Sony's list).
 
