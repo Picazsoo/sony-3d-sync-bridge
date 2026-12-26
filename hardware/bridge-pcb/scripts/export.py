@@ -11,7 +11,7 @@ shutil.rmtree(t); shutil.copy(os.path.join(J, '1-gerbers.zip'), W)
 for d in (J, W): shutil.copy(os.path.join(TOP, 'board.png'), os.path.join(d, 'board-picture.png'))
 # JLCPCB draws some parts turned or with another reference point than KiCad: (footprint, turn, shift x, shift y in the footprint's own unrotated frame).
 # Measured from their 3D preview on 2026-12-26; anything not listed sat right on its pads.
-TURN = [('SOT-23-', -90, 0, 0), ('SOT-23', 180, 0, 0), ('SOIC-', 270, 0, 0), ('USB_C_Receptacle_HRO', 0, 0, -1.13), ('ESP32-W', 270, 0, 3.62), ('RJ45_R-RJ45R08P', 180, 0, 0)]
+TURN = [('SOT-23-', -90, 0, 0), ('SOT-23', 180, 0, 0), ('SOIC-', 270, 0, 0), ('USB_C_Receptacle_HRO', 0, 0, -1.40), ('ESP32-W', 270, 0, 3.74), ('RJ45_R-RJ45R08P', 180, 0, 0)]
 b = pcbnew.LoadBoard(PCB); mm = pcbnew.ToMM; groups, pw, jl = {}, [], []
 for f in sorted(b.GetFootprints(), key=lambda f: (re.sub(r'\d', '', f.GetReference()), int(re.sub(r'\D', '', f.GetReference())))):
     if not f.HasField('LCSC') or f.IsDNP(): continue
