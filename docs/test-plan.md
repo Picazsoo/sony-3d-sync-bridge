@@ -79,7 +79,7 @@ Desk results with the slots, SSG-5100GB, "left eye sees the LED, right eye does 
 
 **On the projector, 2026-12-26:** with the 3D Blu-ray and two pairs of SSG-5100GB the depth was inside out every time, the
 same after several restarts, and the glasses synced quickly after each. So the phase is stable and the left eye comes
-first; the default is now `swap 0`. A board that has a swap setting saved keeps it: use GPIO4 or `swap` once.
+first; the default is now `swap 0` and it is saved on our board. Not looked at on the projector since. A board that has a swap setting saved keeps it: use GPIO4 or `swap` once.
 
 1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.
 2. Depth inside out: touch GPIO4 to GND once (swaps the eyes).

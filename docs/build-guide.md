@@ -7,9 +7,9 @@ What we built, how it works, and how to build it again. Built and tested on 25 a
 The VPL-HW40ES only drives infrared 3D glasses. The bridge plugs into the projector's **3D SYNC** port, reads the
 left/right timing and broadcasts it over Bluetooth to standard "Full HD 3D" glasses. The projector is not modified.
 
-Tested: a 3D Blu-ray with Samsung SSG-5100GB glasses looked perfect with the default lens timing,
-except that the eyes could be exchanged from one start to the next. That is fixed and stable
-across restarts on the projector, see [test-plan.md](test-plan.md).
+Tested with a 3D Blu-ray (47.95 Hz) and two pairs of Samsung SSG-5100GB. The default lens timing needed no tuning, and
+the glasses synced quickly and behaved the same after several restarts of the ESP32. The left/right order was inside
+out in that test. It has been exchanged since, on the board and in the code, but not looked at on the projector yet.
 
 While the cable is plugged in, the projector treats the bridge as Sony's external emitter and **switches off its
 built-in infrared**. Unplugging the cable brings it back.
@@ -85,13 +85,16 @@ $env:PLATFORMIO_BUILD_DIR = "C:/projects\bt3d-glasses-test\build-bridge"
 
 1. With the projector off, plug in the cable, then power the ESP32 from USB.
 2. Turn on the projector, leave "3D SYNC Output" on **Standard** and start 3D.
-3. Hold the glasses near the board and press their power button briefly. The first time, hold it until the LED flashes.
+3. Wait until the board's blue LED stays on, then press the glasses' button briefly near the board. The first time, hold
+   it until their LED flashes.
+4. After restarting the ESP32, press the glasses' button briefly again. If they turn clear and do not flicker, that press
+   switched them off: press once more. Pauses and menus need no press.
 
 If the board has an LED on GPIO2: on = locked to the projector, slow blink = no 3D signal. Without a signal both
 lenses stay open.
 
 More glasses can join the same way. The timing is a broadcast, not a connection, so the ESP32 sets no limit on
-their number. We have only run one pair so far.
+their number. Two pairs have been used; whether both were on at the same moment is not recorded.
 
 ### Adjusting
 
@@ -105,6 +108,15 @@ The default timing needed no tuning. If another setup does:
 
 Changes are saved after 3 seconds. `status` shows the measured rate and lock, `sim` uses a built-in 60 Hz test signal
 instead of the projector, `real` goes back. `wifi on` opens a tuning page, but that page has not been tried yet.
+
+A swap setting saved on a board wins over the default in the code. Ours has `swap 0` saved, left eye first.
+
+### Check the timing without the projector
+
+Send `lamp48` (or `lamp` for 60 Hz) over serial. The blue LED then flashes only while the left lens should be open. Through
+synced glasses, one eye at a time, **the left eye sees it and the right eye does not**. `gap` interrupts the signal for
+3 seconds, as a pause would; the result must not change. `real` or a restart ends the test. The glasses never report back,
+so looking through them is the only way to check.
 
 ## How it works
 
@@ -131,21 +143,29 @@ The port's details are in [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md), the 
 2. Measured the port with a multimeter. This showed that DET needs about 200 Ω instead of the planned 1 kΩ.
 3. Recorded the sync signal with the ESP32 itself. It turned out to be a simple 60 Hz square wave, not the coded
    pulses or 120 Hz we expected.
-4. Wrote the bridge, tested its timing on those recordings, and tried it on the projector. Only the eye order was
-   wrong: the picture was right with the glasses worn back to front.
+4. Wrote the bridge, tested its timing on those recordings, and tried it on the projector. The picture was right with
+   the glasses worn back to front, so it looked like a simple left/right mix-up.
+5. It was not: over several sessions the eyes were right, inverted or badly ghosted at random. The LED test above showed
+   that every restart of the signal moved the lens timing, and that reconnecting the glasses did not help.
+6. Found the cause: the beacon's reference instant was counted in 312.5 us ticks, as the profile describes it, but the
+   glasses behave as if it counts 625 us slots. With that changed, the LED test was right 7 times out of 7, and the
+   projector gave the same result after every restart.
 
 ## Not tested yet
 
-- The new default eye order, left first, looked at on the projector
+- The final left/right order at the projector. If the depth is inside out, touch GPIO4 to GND once
 - A whole film, to see that the picture stays steady (simulated for one hour)
-- Two pairs at once, and the Sony TDG-BT500A
-- The port's waveform with film content. The recordings are from a 60 Hz side-by-side picture
+- Two pairs at the same moment, and the Sony TDG-BT500A
+- The port's waveform with film content. The bridge measured its rate, 47.95 Hz, but the recordings are from a 60 Hz
+  side-by-side picture
 - The Wi-Fi tuning page
 
-## Next: Sony infrared glasses at the same time
+## Undecided: Sony infrared glasses
 
-The built-in infrared stops while the bridge is plugged in, so the bridge has to send Sony's coded pulses itself. GPIO26
-is reserved for an IR LED driver. The codes are in [protocols.md](protocols.md).
+The built-in infrared stops while the bridge is plugged in, so for the Sony IR glasses the bridge would have to send
+Sony's coded pulses itself. GPIO26 is reserved for an IR LED driver and the codes are in [protocols.md](protocols.md).
+Nothing has been built. The alternative is to buy more Bluetooth glasses and stop using the infrared ones, which needs no
+further work on the bridge: see [which glasses to buy](hardware.md#glasses).
 
 ## Credits
 
