@@ -23,7 +23,7 @@ for f in sorted(b.GetFootprints(), key=lambda f: (re.sub(r'\d', '', f.GetReferen
 def w(name, head, rows, sep=','): csv.writer(open(os.path.join(O, name), 'w', newline='', encoding='utf-8'), delimiter=sep).writerows([head] + rows)
 w('pcbway/3-placement.txt', ['Designator', 'Mid X (mm)', 'Mid Y (mm)', 'Layer', 'Rotation'], pw, '\t')
 w('jlcpcb/3-placement.csv', ['Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'], jl)
-w('jlcpcb/2-bom.csv', ['Comment', 'Designator', 'Footprint', 'LCSC Part #'], [[v, ','.join(r[0] for r in g), g[0][1], c] for (c, v), g in groups.items()])
+w('jlcpcb/2-bom.csv', ['Comment', 'Designator', 'Footprint', 'JLCPCB Part #'], [[v, ','.join(r[0] for r in g), g[0][1], c] for (c, v), g in groups.items()])
 w('pcbway/2-bom.csv', ['Item', 'Designator', 'Qty', 'Manufacturer', 'Mfg Part #', 'Value', 'Package', 'Type', 'LCSC Part #'],
   [[i + 1, ','.join(r[0] for r in g), len(g), g[0][2], g[0][3], v, g[0][1], 'THT' if g[0][4] else 'SMD', c] for i, ((c, v), g) in enumerate(groups.items())])
 print(len(pw), 'parts,', len(groups), 'different')
