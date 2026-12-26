@@ -25,7 +25,7 @@ One folder per factory: `order/jlcpcb/` and `order/pcbway/`. Each has the board 
 Before paying:
 
 1. All 20 different parts must be found and in stock.
-2. In JLCPCB's placement preview, check that U1's antenna points to the bare end of the board, that pin 1 of U1, U2, U3, D1, D2, Q1, Q2 is at the small white triangle, that the USB and RJ45 openings face the board edges, and that D3's cathode is at the closed end of its outline. The turns in the file come from a published list and are not confirmed by the factory.
+2. In JLCPCB's placement preview, check that U1's antenna points to the bare end of the board, that pin 1 of U1, U2, U3, D1, D2, Q1, Q2 is at the small white triangle, that the USB and RJ45 openings face the board edges, and that D3's cathode is at the closed end of its outline. The turns and shifts in the file were corrected against JLCPCB's own preview on 2026-12-26, where every part then lined up with its pads.
 3. Order the smallest batch.
 
 ## First start

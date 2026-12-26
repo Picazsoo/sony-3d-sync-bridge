@@ -4,7 +4,7 @@ JLCPCB - cart.jlcpcb.com/quote
 2. Board: 64 x 36 mm, 2 layers, FR-4, 1.6 mm thick, 1 oz copper, any colour (green is usually cheapest).
    Finish: lead-free HASL (or ENIG). Smallest hole 0.3 mm, smallest track 0.2 mm, smallest gap 0.15 mm.
    Different designs in the file: 1. Delivery format: single pieces. Vias: tented.
-3. Switch on PCB Assembly: top side, quantity 2. Pick Economic if offered, otherwise Standard. Confirm Parts Placement: Yes.
+3. Switch on PCB Assembly: top side, quantity 2. Pick Standard: the ESP32 module is left out with Economic. Confirm Parts Placement: Yes.
 4. Upload 2-bom.csv and 3-placement.csv.
 5. Every part must be found (30 parts, 20 different). J3 and TP1-TP4 are left empty on purpose.
 6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, J1, J2.

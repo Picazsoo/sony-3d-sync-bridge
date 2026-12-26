@@ -37,7 +37,7 @@ Different designs in the file: 1. Delivery format: single pieces. Vias: tented.
 def note(d, text): open(os.path.join(d, 'SETTINGS.txt'), 'w', newline='\r\n').write(text)
 BOARD = COMMON.replace('\n', '\n   ').rstrip()
 note(J, "JLCPCB - cart.jlcpcb.com/quote\n\n1. Upload 1-gerbers.zip.\n2. " + BOARD + """
-3. Switch on PCB Assembly: top side, quantity 2. Pick Economic if offered, otherwise Standard. Confirm Parts Placement: Yes.
+3. Switch on PCB Assembly: top side, quantity 2. Pick Standard: the ESP32 module is left out with Economic. Confirm Parts Placement: Yes.
 4. Upload 2-bom.csv and 3-placement.csv.
 5. Every part must be found (30 parts, 20 different). J3 and TP1-TP4 are left empty on purpose.
 6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, J1, J2.
