@@ -20,13 +20,7 @@ Rev 2 (2026-12-26) added the fuse and the test pads. Nothing else changed in the
 
 ## Ordering
 
-Everything is in `order/`. Board settings: 2 layers, 1.6 mm, any colour, cheapest finish that is lead-free (HASL lead-free or ENIG), assembly of the top side, turnkey (they buy the parts).
-
-| | PCBWay | JLCPCB |
-|---|---|---|
-| Board | `bridge-gerbers.zip` | `bridge-gerbers.zip` |
-| Parts list | `pcbway-bom.csv` | `jlcpcb-bom.csv` |
-| Placement | `pcbway-placement.csv` | `jlcpcb-placement.csv` |
+One folder per factory: `order/jlcpcb/` and `order/pcbway/`. Each has the board (`1-gerbers.zip`), the parts list, the placement file, a picture and `SETTINGS.txt` with what to choose.
 
 Before paying:
 

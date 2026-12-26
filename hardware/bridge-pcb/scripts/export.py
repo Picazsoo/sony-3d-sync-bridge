@@ -1,12 +1,14 @@
 """Makes ../order: what PCBWay and JLCPCB need. Run with KiCad's python: python export.py <kicad-cli.exe>"""
 import csv, math, os, re, shutil, subprocess, sys, tempfile, zipfile, pcbnew
-CLI = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); TOP = os.path.normpath(os.path.join(HERE, '..')); O = os.path.join(TOP, 'order'); os.makedirs(O, exist_ok=True)
+CLI = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); TOP = os.path.normpath(os.path.join(HERE, '..')); O = os.path.join(TOP, 'order'); J, W = os.path.join(O, 'jlcpcb'), os.path.join(O, 'pcbway')
+for d in (J, W): os.makedirs(d, exist_ok=True)
 PCB = os.path.join(TOP, 'bridge.kicad_pcb'); t = tempfile.mkdtemp()
 subprocess.check_call([CLI, 'pcb', 'export', 'gerbers', '--no-protel-ext', '-l', 'F.Cu,B.Cu,F.Mask,B.Mask,F.Paste,F.Silkscreen,B.Silkscreen,Edge.Cuts', '-o', t + '/', PCB], stdout=subprocess.DEVNULL)
 subprocess.check_call([CLI, 'pcb', 'export', 'drill', '--excellon-separate-th', '-o', t + '/', PCB], stdout=subprocess.DEVNULL)
-with zipfile.ZipFile(os.path.join(O, 'bridge-gerbers.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(os.path.join(J, '1-gerbers.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     for f in sorted(os.listdir(t)): z.write(os.path.join(t, f), f)
-shutil.rmtree(t)
+shutil.rmtree(t); shutil.copy(os.path.join(J, '1-gerbers.zip'), W)
+for d in (J, W): shutil.copy(os.path.join(TOP, 'board.png'), os.path.join(d, 'board-picture.png'))
 # JLCPCB draws some parts turned compared with KiCad (published list: github.com/matthewlai/JLCKicadTools). Check their preview all the same.
 TURN = [('SOT-23', -90), ('SOIC-', 270), ('USB_C_Receptacle_HRO', 180), ('ESP32-W', 270), ('RJ45_R-RJ45R08P', 180)]
 b = pcbnew.LoadBoard(PCB); mm = pcbnew.ToMM; groups, pw, jl = {}, [], []
@@ -18,10 +20,33 @@ for f in sorted(b.GetFootprints(), key=lambda f: (re.sub(r'\d', '', f.GetReferen
     groups.setdefault((f.GetFieldText('LCSC'), 'Button' if ref.startswith('SW') else f.GetValue()), []).append((ref, name, f.GetFieldText('Manufacturer'), f.GetFieldText('MPN'), any(p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH for p in f.Pads()) and ref == 'J2'))
     pw.append([ref, '%.3f' % x, '%.3f' % -y, 'Top', '%g' % (a % 360)])
     jl.append([ref, '%.3fmm' % x, '%.3fmm' % -y, 'Top', '%g' % ((a + next((r for k, r in TURN if name.startswith(k)), 0)) % 360)])
-def w(name, head, rows): csv.writer(open(os.path.join(O, name), 'w', newline='', encoding='utf-8')).writerows([head] + rows)
-w('pcbway-placement.csv', ['Designator', 'Mid X (mm)', 'Mid Y (mm)', 'Layer', 'Rotation'], pw)
-w('jlcpcb-placement.csv', ['Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'], jl)
-w('jlcpcb-bom.csv', ['Comment', 'Designator', 'Footprint', 'LCSC Part #'], [[v, ','.join(r[0] for r in g), g[0][1], c] for (c, v), g in groups.items()])
-w('pcbway-bom.csv', ['Item', 'Designator', 'Qty', 'Manufacturer', 'Mfg Part #', 'Value', 'Package', 'Type', 'LCSC Part #'],
+def w(name, head, rows, sep=','): csv.writer(open(os.path.join(O, name), 'w', newline='', encoding='utf-8'), delimiter=sep).writerows([head] + rows)
+w('pcbway/3-placement.txt', ['Designator', 'Mid X (mm)', 'Mid Y (mm)', 'Layer', 'Rotation'], pw, '\t')
+w('jlcpcb/3-placement.csv', ['Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'], jl)
+w('jlcpcb/2-bom.csv', ['Comment', 'Designator', 'Footprint', 'LCSC Part #'], [[v, ','.join(r[0] for r in g), g[0][1], c] for (c, v), g in groups.items()])
+w('pcbway/2-bom.csv', ['Item', 'Designator', 'Qty', 'Manufacturer', 'Mfg Part #', 'Value', 'Package', 'Type', 'LCSC Part #'],
   [[i + 1, ','.join(r[0] for r in g), len(g), g[0][2], g[0][3], v, g[0][1], 'THT' if g[0][4] else 'SMD', c] for i, ((c, v), g) in enumerate(groups.items())])
 print(len(pw), 'parts,', len(groups), 'different')
+
+COMMON = """Board: 64 x 36 mm, 2 layers, FR-4, 1.6 mm thick, 1 oz copper, any colour (green is usually cheapest).
+Finish: lead-free HASL (or ENIG). Smallest hole 0.3 mm, smallest track 0.2 mm, smallest gap 0.15 mm.
+Different designs in the file: 1. Delivery format: single pieces. Vias: tented.
+"""
+def note(d, text): open(os.path.join(d, 'SETTINGS.txt'), 'w', newline='\r\n').write(text)
+BOARD = COMMON.replace('\n', '\n   ').rstrip()
+note(J, "JLCPCB - cart.jlcpcb.com/quote\n\n1. Upload 1-gerbers.zip.\n2. " + BOARD + """
+3. Switch on PCB Assembly: top side, quantity 2. Pick Economic if offered, otherwise Standard. Confirm Parts Placement: Yes.
+4. Upload 2-bom.csv and 3-placement.csv.
+5. Every part must be found (30 parts, 20 different). J3 and TP1-TP4 are left empty on purpose.
+6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, J1, J2.
+""")
+note(W, "PCBWay - pcbway.com, PCB Assembly quote\n\n1. " + BOARD + """
+2. Assembly: turnkey (PCBWay buys the parts), top side, quantity 5. Different parts: 20. SMD parts per board: 29. Through-hole parts per board: 1.
+3. Upload 1-gerbers.zip, 2-bom.csv and 3-placement.txt. Add board-picture.png if there is room for another file.
+4. Paste this as the note to the factory:
+
+   J3 and TP1-TP4 are intentionally not fitted. Placement angles are KiCad angles, coordinates in mm.
+   Please follow the pin 1 marks on the silkscreen. D3: the cathode is pad 1, connected to GND, at the closed end of the outline.
+   The U1 antenna points to the board edge without copper. Do not replace U1 with an S3, C3 or C6 module.
+   Please ask before replacing any part and send photos of the first assembled board for approval.
+""")

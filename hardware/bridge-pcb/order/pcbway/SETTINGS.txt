@@ -1,0 +1,13 @@
+PCBWay - pcbway.com, PCB Assembly quote
+
+1. Board: 64 x 36 mm, 2 layers, FR-4, 1.6 mm thick, 1 oz copper, any colour (green is usually cheapest).
+   Finish: lead-free HASL (or ENIG). Smallest hole 0.3 mm, smallest track 0.2 mm, smallest gap 0.15 mm.
+   Different designs in the file: 1. Delivery format: single pieces. Vias: tented.
+2. Assembly: turnkey (PCBWay buys the parts), top side, quantity 5. Different parts: 20. SMD parts per board: 29. Through-hole parts per board: 1.
+3. Upload 1-gerbers.zip, 2-bom.csv and 3-placement.txt. Add board-picture.png if there is room for another file.
+4. Paste this as the note to the factory:
+
+   J3 and TP1-TP4 are intentionally not fitted. Placement angles are KiCad angles, coordinates in mm.
+   Please follow the pin 1 marks on the silkscreen. D3: the cathode is pad 1, connected to GND, at the closed end of the outline.
+   The U1 antenna points to the board edge without copper. Do not replace U1 with an S3, C3 or C6 module.
+   Please ask before replacing any part and send photos of the first assembled board for approval.
