@@ -3,10 +3,10 @@ import csv, math, os, re, shutil, subprocess, sys, tempfile, zipfile, pcbnew
 CLI = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); TOP = os.path.normpath(os.path.join(HERE, '..')); O = os.path.join(TOP, 'order'); J, W = os.path.join(O, 'jlcpcb'), os.path.join(O, 'pcbway')
 for d in (J, W): os.makedirs(d, exist_ok=True)
 PCB = os.path.join(TOP, 'bridge.kicad_pcb'); t = tempfile.mkdtemp()
-subprocess.check_call([CLI, 'pcb', 'export', 'gerbers', '--no-protel-ext', '-l', 'F.Cu,B.Cu,F.Mask,B.Mask,F.Paste,F.Silkscreen,B.Silkscreen,Edge.Cuts', '-o', t + '/', PCB], stdout=subprocess.DEVNULL)
-subprocess.check_call([CLI, 'pcb', 'export', 'drill', '--excellon-separate-th', '-o', t + '/', PCB], stdout=subprocess.DEVNULL)
+subprocess.check_call([CLI, 'pcb', 'export', 'gerbers', '--no-x2', '--no-netlist', '--subtract-soldermask', '-l', 'F.Cu,B.Cu,F.Mask,B.Mask,F.Paste,F.Silkscreen,B.Silkscreen,Edge.Cuts', '-o', t + '/', PCB], stdout=subprocess.DEVNULL)
+subprocess.check_call([CLI, 'pcb', 'export', 'drill', '--format', 'excellon', '--excellon-units', 'mm', '--excellon-separate-th', '-o', t + '/', PCB], stdout=subprocess.DEVNULL)
 with zipfile.ZipFile(os.path.join(J, '1-gerbers.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
-    for f in sorted(os.listdir(t)): z.write(os.path.join(t, f), f)
+    for f in sorted(f for f in os.listdir(t) if not f.endswith('.gbrjob')): z.write(os.path.join(t, f), f)
 shutil.rmtree(t); shutil.copy(os.path.join(J, '1-gerbers.zip'), W)
 for d in (J, W): shutil.copy(os.path.join(TOP, 'board.png'), os.path.join(d, 'board-picture.png'))
 # JLCPCB draws some parts turned compared with KiCad (published list: github.com/matthewlai/JLCKicadTools). Check their preview all the same.
