@@ -4,5 +4,5 @@
 set -e
 here=$(dirname "$0"); out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 clang++ -std=c++17 -O2 -Wall -I"$here/src" "$here/test_host/test.cpp" -o "$out/t" || g++ -std=c++17 -O2 -I"$here/src" "$here/test_host/test.cpp" -o "$out/t"
-[ $# -gt 0 ] || set -- "$here"/../../docs/captures/*/*.bin
+[ $# -gt 0 ] || set -- "$here"/../../docs/captures/*/cap*.bin
 "$out/t" "$@"
