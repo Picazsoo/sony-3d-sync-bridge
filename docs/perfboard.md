@@ -20,7 +20,7 @@ A [photodiode](build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next
 | ESP32 board | D1 mini ESP32, also sold as MH-ET LIVE MiniKit, with an **ESP32-WROOM-32** |
 | Perfboard | 5 × 7 cm, 18 × 24 holes, 2.54 mm, **separate round pads**. Not stripboard: its strips would join the wrong holes |
 | R1 | **220 Ω**, ¼ W (not tried yet, but should be fine), or the tested 200 Ω |
-| R2 | **1 kΩ**, ¼ W |
+| R2 | **1 kΩ**, ¼ W. Two 2 kΩ side by side in the same holes are the same |
 | Network cable | any with all 8 wires. Cut one plug off |
 | Pin strips | two, 10 pins each. They usually come with the ESP32. A third one with the photodiode |
 | *Photodiode:* R3 | **10 kΩ**, ¼ W |
@@ -42,7 +42,10 @@ Flipped left to right, so the column numbers run backwards. Thick silver lines a
 
 ## Cable wires
 
-Find each wire with a multimeter from the plug's contacts. Colours differ between cables. See [how to find pin 1](build-guide.md#find-pin-1).
+The pictures show the colours of a **T568B** cable. Not every cable follows it, so find each wire with a multimeter from the plug's contacts. See
+[how to find pin 1](build-guide.md#find-pin-1).
+
+![Plug pins, T568B wire colours and where each wire goes](images/perfboard-plug.png)
 
 | Plug pin | Goes to | T568B colour |
 |:---:|---|---|

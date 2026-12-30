@@ -22,6 +22,17 @@ OUTSIDE = {'F19': 'plug 3', 'I19': 'plug 4', 'G15': 'plug 7', 'H15': 'plug 8', '
 NETS = [{'plug 3', 'R1b'}, {'plug 4', 'R2b'}, {'plug 7', 'plug 8', 'GND', 'R1a', 'R3a'}, {'IO27', 'R2a'}, {'IO33', 'R3b', 'anode'}, {'3V3', 'cathode'}]
 
 
+T568B = {1: ('white/orange', '#f08a1c'), 2: ('orange', '#f08a1c'), 3: ('white/green', '#1e9e55'), 4: ('blue', '#1f55e0'),
+         5: ('white/blue', '#1f55e0'), 6: ('green', '#1e9e55'), 7: ('white/brown', '#7a4522'), 8: ('brown', '#7a4522')}
+
+
+def cable_wire(d, pin, w=13):
+    """A wire along path d in its colour, striped if it is one of the white ones"""
+    name, colour = T568B[pin]
+    s = f'<path d="{d}" fill="none" stroke="#111" stroke-width="{w + 4}"/><path d="{d}" fill="none" stroke="{"#fff" if "/" in name else colour}" stroke-width="{w}"/>'
+    return s + (f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="{w}" stroke-dasharray="13 13"/>' if '/' in name else '')
+
+
 def check():
     up = {}
 
@@ -51,7 +62,7 @@ def check():
 def text(x, y, s, size=27, fill='#fff', anchor='middle', back=None, weight=600):
     box = ''
     if back:
-        w = size * .56 * len(s) + 10
+        w = size * .56 * len(str(s)) + 10
         left = {'middle': x - w / 2, 'start': x - 5, 'end': x - w + 5}[anchor]
         box = f'<rect x="{left}" y="{y - size * .87}" width="{w}" height="{size * 1.2}" rx="6" fill="{back}"/>'
     return box + f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" text-anchor="{anchor}" font-weight="{weight}">{s}</text>'
@@ -86,7 +97,8 @@ def resistor(a, b, bands):
     return s + ''.join(f'<circle cx="{x}" cy="0" r="8.5" fill="#eef2f6" stroke="#111" stroke-width="3"/>' for x in (0, n)) + '</g>'
 
 
-def parts():
+def parts(two=False):
+    """two: R2 made of two 2 kΩ next to each other"""
     at, green, o = board(False)
     o.append('<rect x="111" y="280" width="552" height="667" rx="13" fill="#161a21"/><rect x="235" y="288" width="304" height="404" rx="6" fill="#2b2f39"/>'
              '<rect x="254" y="388" width="266" height="285" rx="5" fill="#babfc9"/><path d="M258 368V308H304V356H346V308H392V356H434V308H480V356H510" fill="none" stroke="#c8a24b" stroke-width="8"/>'
@@ -108,16 +120,27 @@ def parts():
             else:
                 o.append(text(x - 18, y + 9, n, 24, '#ffd84d' if hot else '#c9ced8', 'end'))
     o += [line([at(h), (at(h)[0] + 58, at(h)[1])], '#ffd84d', 5) for h in ('H2', 'L2')]
-    for h, end, colour in (('F19', 372, '#1e9e55'), ('G15', 388, '#8a5a33'), ('H15', 402, '#5a3318'), ('I19', 418, '#1f55e0')):
+    for pin, d in ((2, 'M1050 362C1000 350 1030 270 1000 196'), (1, 'M1050 366C1020 340 1064 270 1062 196'),
+                   (6, 'M1050 424C1010 450 1040 540 1010 596'), (5, 'M1050 428C1030 460 1070 540 1064 596')):
+        o.append(cable_wire(d, pin))                     # cut short, with an insulating cap
+        x, y = (float(v) for v in d.split()[-2:])
+        o.append(f'<rect x="{x - 13}" y="{y - 14}" width="26" height="30" rx="8" fill="#111" stroke="#fff" stroke-width="2"/>')
+    for h, end, pin in (('F19', 372, 3), ('G15', 388, 7), ('H15', 402, 8), ('I19', 418, 4)):
         x, y = at(h)
-        d = f'M{x} {y}H{max(x + 40, 960)}C1000 {y} 1000 {end} 1050 {end}'
-        o.append(f'<path d="{d}" fill="none" stroke="#fff" stroke-width="15"/><path d="{d}" fill="none" stroke="{colour}" stroke-width="10"/><circle cx="{x}" cy="{y}" r="8.5" fill="#eef2f6" stroke="#111" stroke-width="3"/>')
+        o.append(cable_wire(f'M{x} {y}H{max(x + 40, 960)}C1000 {y} 1000 {end} 1050 {end}', pin))
+        o.append(f'<circle cx="{x}" cy="{y}" r="8.5" fill="#eef2f6" stroke="#111" stroke-width="3"/>')
     o.append('<rect x="1045" y="353" width="235" height="84" fill="#7280a8"/>' + line([at('F23'), at('I23')], '#111', 12))
     o += [text(1172, 391, 'network', 25), text(1172, 421, 'cable', 25)]
     for k, (a, b, value, bands) in RESISTORS.items():
+        if k == 'R2' and two:
+            (x1, y1), (x2, _) = at(a), at(b)
+            o.append(line([(x1, y1), (x1 + 16, y1 + 34), (x2 - 16, y1 + 34), (x2, y1)], '#cfd6df', 6))
+            o.append(f'<g transform="translate(0,34)">{resistor((x1 + 16, y1), (x2 - 16, y1), "rkr").split("<circle")[0]}</g></g>')
+            bands = 'rkr'
         o.append(resistor(at(a), at(b), bands))
-    o += [text(778, 278, 'R1 220 Ω', back=green), text(925, 278, 'pin 3', back=green), text(778, 516, 'R2 1 kΩ', back=green), text(925, 516, 'pin 4', back=green),
-          text(1100, 516, 'zip tie', back=green)]
+    o += [text(778, 278, 'R1 220 Ω', back=green), text(915, 300, '3 white/green', 20, back=green), text(778, 548 if two else 516, 'R2: two 2 kΩ' if two else 'R2 1 kΩ', back=green), text(920, 500, '4 blue', 20, back=green),
+          text(1138, 500, 'zip tie', 20, back=green), text(830, 401, '7 white/brown', 19, back=green), text(850, 443, '8 brown', 19, back=green),
+          text(1000, 170, 2, 24, back=green), text(1062, 170, 1, 24, back=green), text(1031, 136, '12.9 V: insulate!', 24, '#ffb3ab', back=green), text(1010, 642, 6, 24, back=green), text(1064, 642, 5, 24, back=green)]
     o += [text(80, 391, 'R3', 25, back=green)]
     # connector and photodiode lead
     (xa, ya), (xk, yk) = at('N1'), at('O1')
@@ -127,6 +150,23 @@ def parts():
     o += [text(916, 790, 'Wires 1, 2, 5 and 6 are insulated', 26, '#ffd3cc', back=green), text(916, 828, 'one by one and go nowhere', 26, '#ffd3cc', back=green),
           text(916, 884, 'R3 and J1: photodiode, optional', 26, back=green)]
     return svg(o, 1280, 970)
+
+
+def plug():
+    """The RJ45 plug and where each wire goes"""
+    o = ['<rect x="60" y="40" width="560" height="250" rx="16" fill="#cfd8ec" stroke="#1c2430" stroke-width="4"/><rect x="190" y="290" width="300" height="50" fill="#7280a8"/>']
+    where = {1: 'nothing! 12.9 V, insulate', 2: 'nothing! 12.9 V, insulate', 3: 'R1 (F19), then GND', 4: 'R2 (I19), then IO27',
+             5: 'nothing, insulate', 6: 'nothing, insulate', 7: 'GND (G15)', 8: 'GND (H15)'}
+    for n in range(1, 9):
+        x = 95 + 70 * (n - 1)
+        o.append(f'<rect x="{x - 17}" y="56" width="34" height="80" rx="4" fill="#e0b64d" stroke="#8a6a1c" stroke-width="2"/>')
+        o += [cable_wire(f'M{x} 140V225', n, 20), text(x, 272, n, 30, '#111')]
+    o += [text(340, 325, 'cable', 26), text(340, 385, 'Contacts facing you, clip at the back,', 24, '#1c2430', weight=400), text(340, 418, 'cable at the bottom: pin 1 is on the left', 24, '#1c2430', weight=400)]
+    for n, (name, _) in T568B.items():
+        y = 62 + 47 * (n - 1)
+        ink = '#c22' if n < 3 else '#6b7280' if n in (5, 6) else '#111'
+        o += [text(690, y + 9, n, 27, ink), cable_wire(f'M715 {y}H795', n, 18), text(815, y + 9, name, 25, ink, 'start'), text(985, y + 9, where[n], 25, ink, 'start')]
+    return svg(o, 1330, 450)
 
 
 def solder():
@@ -215,5 +255,8 @@ def save(name, pic, browser):
 if __name__ == '__main__':
     check()
     exe = sys.argv[1] if len(sys.argv) > 1 else EDGE
-    for n, p in (('perfboard-circuit.png', circuit()), ('perfboard-parts-side.png', parts()), ('perfboard-solder-side.png', solder())):
+    todo = [('perfboard-circuit.png', circuit()), ('perfboard-plug.png', plug()), ('perfboard-parts-side.png', parts()), ('perfboard-solder-side.png', solder())]
+    if len(sys.argv) > 2:                                # another folder: the variant with two 2 kΩ for R2
+        todo = [(os.path.join(os.path.abspath(sys.argv[2]), 'my-perfboard-parts-side.png'), parts(True))]
+    for n, p in todo:
         save(n, p, exe)
