@@ -9,7 +9,7 @@ Only the HW40ES is tested, but several other Sony projectors have the same kind 
 HW40ES 3D SYNC port (RJ45, pin 4)  ──►  ESP32  ──►  Bluetooth 3D broadcast  ──►  any number of glasses
 ```
 
-**It works:** 3D Blu-rays play with Samsung SSG-5100GB glasses. They sync quickly and stay in step across restarts.
+**It works:** 3D Blu-rays play with Samsung SSG-5100GB and Sony TDG-BT400A glasses. They sync quickly and stay in step across restarts.
 The projector's own **3D Glasses Bri'ness** menu sets how long the lenses open, as it does for infrared glasses.
 
 **To build one, follow the [build guide](docs/build-guide.md):** two resistors, a network cable and an ESP32 board.
@@ -55,7 +55,7 @@ The breadboard version is the cheapest way to add an emitter. Prices are from De
 
 | Option | Price | Glasses it needs |
 |---|---|---|
-| This bridge on a breadboard: ESP32 board, two resistors, breadboard, jumper wires, an old network cable | about €10-20, an estimate | Bluetooth "Full HD 3D", such as the Samsung SSG-5100GB |
+| This bridge on a breadboard: ESP32 board, two resistors, breadboard, jumper wires, an old network cable | about €10-20, an estimate | Bluetooth "Full HD 3D", such as the Samsung SSG-5100GB or Sony TDG-BT400A |
 | Hi-Shock 3D-RF PRO emitter with its Sony RJ45 cable | [€49.90](https://www.hi-shock.de/en/rf-emitter-for-jvc/sony-projectors) plus shipping at the maker, more at some shops | Hi-Shock's own RF glasses |
 | Sony TMR-PJ2 | [no longer sold](https://www.bhphotovideo.com/c/product/979917-REG/sony_tmr_pj2_3d_sync_transmitter.html) at B&H, so probably second-hand | infrared, such as the Sony TDG-PJ1 |
 
@@ -66,7 +66,7 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 
 | Part | State |
 |---|---|
-| Bluetooth glasses with a 3D Blu-ray | works. Tested with two pairs of SSG-5100GB on one D1 mini style ESP32 board (ESP32-D0WD-V3) |
+| Bluetooth glasses with a 3D Blu-ray | works. Tested with Samsung SSG-5100GB (two pairs) and Sony TDG-BT400A, on one D1 mini style ESP32 board (ESP32-D0WD-V3) |
 | Following the projector's 3D Glasses Bri'ness menu | tried on the HW40ES on 2026-12-30 with about 30 minutes of a 3D Blu-ray, reported to work perfectly with no timing adjustment. `follow off` gives the earlier fixed 5 ms |
 | Projector sync port | pinout, voltages and waveform measured on one HW40ES, at all five Bri'ness settings with 60 Hz content |
 | Left/right order | was inside out every time, so the default was exchanged. The new default has not been looked at on the projector yet; one touch of a wire swaps it |

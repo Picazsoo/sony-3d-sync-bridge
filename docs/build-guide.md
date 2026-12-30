@@ -177,7 +177,7 @@ so looking through them is the only way to check.
 2. **Lens timing.** Each lens is open as long as the projector's **3D Glasses Bri'ness** menu says: the sync's high time plus 10 us, 7.28 ms at
    max and 3.12 ms at min. One lens opens 1.36 ms after the rising edge and the other half a cycle later. A menu change moves the edges once; the
    lock follows that within four cycles. Tried on the HW40ES on 2026-12-30 with about 30 minutes of
-   a 3D Blu-ray, it was reported to work perfectly with no adjustment. With `follow off`, or
+   a 3D Blu-ray, with Samsung SSG-5100GB and Sony TDG-BT400A glasses, it was reported to work perfectly with no adjustment. With `follow off`, or
    when the high time makes no sense, it is the earlier fixed timing: open 2.5 ms after the edge, for 5 ms. Swapping the eyes moves both by half a cycle.
 3. **Bluetooth out.** The ESP32 poses as a 3D display (Bluetooth 3D Synchronization Profile). Every 80 ms it
    broadcasts a 17-byte beacon: a reference instant on the Bluetooth clock, the four lens times and the period. The
