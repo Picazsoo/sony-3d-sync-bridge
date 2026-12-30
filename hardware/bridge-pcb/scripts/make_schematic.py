@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Writes ../bridge.kicad_sch from the part list below. Run with KiCad's python; symbols come from KiCad's own libraries.
-   python make_schematic.py <kicad share/kicad folder>"""
+   python make_schematic.py <kicad share/kicad folder> [file with another board's parts, such as ../../plug-in-board/scripts/parts.py]"""
 import os, re, sys, uuid
 SHARE = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..')
 NS = uuid.UUID('6f1d2c5e-0000-4000-8000-000000000001')
@@ -93,6 +93,9 @@ NOTES = [(20, 20, 'USB-C: power and programming'), (20, 128, '5 V to 3.3 V'), (1
          (20, 215, 'Projector 3D SYNC port, straight network cable. Pins 1 and 2 carry 12.9 V and must stay unconnected'),
          (30, 230, 'Infrared input'), (175, 230, 'Break-away piece')]
 
+NAME, TITLE, DATE, REV, PAPER, DNP = 'bridge', 'HW40ES 3D sync to Bluetooth bridge', '2026-12-30', '4', 'A3', ('J4', 'J5', 'J6')
+if len(sys.argv) > 2: exec(open(sys.argv[2], encoding='utf-8').read())
+
 def prop(k, v, x, y, hide=False):
     return '(property "%s" "%s" (at %.2f %.2f 0)%s (effects (font (size 1.27 1.27))))' % (k, v, x, y, ' (hide yes)' if hide else '')
 libs, body = {}, []
@@ -100,7 +103,7 @@ def snap(v): return round(v / 1.27) * 1.27
 for ref, (lib, name), value, fp, x, y, mfr, mpn, lcsc, nets in PARTS:
     if (lib, name) not in libs: libs[lib, name] = symbol(lib, name)
     x, y = snap(x), snap(y); pins = libs[lib, name][1]; seen = {}
-    dnp = ref in ('J4', 'J5', 'J6'); flag = ref[0] == '#'
+    dnp = ref in DNP; flag = ref[0] == '#'
     top = max(p[2] for p in pins)
     side = name in ('R', 'C', 'Polyfuse'); nobom = dnp or flag or name == 'TestPoint'
     body.append('(symbol (lib_id "%s:%s") (at %.2f %.2f 0) (unit 1) (exclude_from_sim no) (in_bom %s) (on_board yes) (dnp %s) (uuid "%s")' %
@@ -108,7 +111,7 @@ for ref, (lib, name), value, fp, x, y, mfr, mpn, lcsc, nets in PARTS:
     tx, ty = (x + 5, y - 1) if side else (x, y - top - 7 if name not in ('SW_Push', 'LED') else y - 6)
     body += [prop('Reference', ref, tx, ty, flag), prop('Value', value, tx if not side else tx + 1, ty + 2.54), prop('Footprint', fp, x, y, True)]
     if lcsc: body += [prop('Manufacturer', mfr, x, y, True), prop('MPN', mpn, x, y, True), prop('LCSC', lcsc, x, y, True)]
-    body.append('(instances (project "bridge" (path "/%s" (reference "%s") (unit 1)))))' % (ROOT, ref))
+    body.append('(instances (project "%s" (path "/%s" (reference "%s") (unit 1)))))' % (NAME, ROOT, ref))
     used = set()
     for num, px, py, ang in pins:
         at = (round(x + px, 3), round(y - py, 3))
@@ -129,7 +132,7 @@ for ref, (lib, name), value, fp, x, y, mfr, mpn, lcsc, nets in PARTS:
                     (seen[at], *end, rot, 'right' if rot in (180, 270) else 'left', uid(ref, num, 'l')))
 for i, (x, y, t) in enumerate(NOTES):
     body.append('(text "%s" (exclude_from_sim no) (at %d %d 0) (effects (font (size 2 2) bold) (justify left)) (uuid "%s"))' % (t, x, y, uid('note', i)))
-sch = '(kicad_sch (version 20250114) (generator "make_schematic") (generator_version "9.0") (uuid "%s") (paper "A3")\n(title_block (title "HW40ES 3D sync to Bluetooth bridge") (date "2026-12-30") (rev "4"))\n(lib_symbols\n%s)\n%s\n(sheet_instances (path "/" (page "1")))\n(embedded_fonts no))\n' % (
-    ROOT, '\n'.join(v[0] for v in libs.values()), '\n'.join(body))
-open(os.path.join(OUT, 'bridge.kicad_sch'), 'w', encoding='utf-8', newline='\n').write(sch)
+sch = '(kicad_sch (version 20250114) (generator "make_schematic") (generator_version "9.0") (uuid "%s") (paper "%s")\n(title_block (title "%s") (date "%s") (rev "%s"))\n(lib_symbols\n%s)\n%s\n(sheet_instances (path "/" (page "1")))\n(embedded_fonts no))\n' % (
+    ROOT, PAPER, TITLE, DATE, REV, '\n'.join(v[0] for v in libs.values()), '\n'.join(body))
+open(os.path.join(OUT, NAME + '.kicad_sch'), 'w', encoding='utf-8', newline='\n').write(sch)
 print('parts', sum(p[0][0] != '#' for p in PARTS))

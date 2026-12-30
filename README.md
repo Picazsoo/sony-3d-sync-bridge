@@ -117,6 +117,7 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 | Bluetooth off after 5 minutes without 3D, to save the glasses' batteries | goes silent and wakes on the ESP32, not tried with glasses |
 | Two pairs at the same moment, a whole film, other glasses, other projectors | not confirmed |
 | Wi-Fi tuning page | written, not tried |
+| [Plug-in board](hardware/plug-in-board) for the D1 mini ESP32, parts soldered by hand | designed, **not built or tested** |
 | [Factory-made board](hardware/bridge-pcb), with the photodiode on a break-away piece | designed, **not built or tested** |
 | Photodiode at the projector's infrared window, no cable | works. Tried on the HW40ES on 2026-12-30: 3D on both pairs, Bluetooth and infrared, at the same time |
 | Changing between cable and photodiode during a film, a remote control used during a film | tested on a PC only |
@@ -139,6 +140,7 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 - `firmware/ir_sync_offset_mpy/` compares the projector's own infrared with the sync pin, to time the bridge's infrared output
 - `firmware/sync_capture/` an earlier recorder, never compiled or used
 - `hardware/perfboard-box/` a 3D-printable box for the perfboard
+- `hardware/plug-in-board/` a bare board for the D1 mini ESP32, to solder by hand
 - `hardware/bridge-pcb/` the factory-made board
 - `tools/glasses_test/` visible test patterns for glasses, without the projector
 

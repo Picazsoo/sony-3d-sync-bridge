@@ -1,0 +1,3 @@
+(version 1)
+# the holes of the break-away bridges are meant to be close: 0.35 mm, as JLCPCB asks for
+(rule "break-away holes" (condition "A.Reference == 'BITES' && B.Reference == 'BITES'") (constraint hole_to_hole (min 0.34mm)))

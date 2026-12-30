@@ -14,6 +14,8 @@ wire does the same.
 *Built on 2026-12-30 with the photodiode and the button. The numbers are the pins of the network plug, yellow labels mark optional parts. R2 is two 2 kΩ resistors side by side. The four unused wires are soldered to empty pads of their own at the edge. Two of them
 carry **12.9 V**, so those pads must touch nothing and be covered on both sides. Insulating the wires as described below is safer.*
 
+The same circuit is also drawn as a [factory-made plug-in board](../hardware/plug-in-board) that you solder the parts onto. It has not been built yet.
+
 ## Circuit
 
 ![Circuit of the bridge with the button and the optional photodiode](images/perfboard-circuit.png)
