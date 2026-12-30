@@ -30,9 +30,9 @@ Then wire it, program the ESP32 over USB, plug the cable into the projector and 
 
 ## The real thing
 
-![Photo of the soldered board from above: ESP32 in the middle, network cable on the right, photodiode on a short lead on the left](docs/images/board-photo.jpg)
+<img src="docs/images/bridge-photo-labels.jpg" width="640" alt="Photo of the finished bridge with labels: 3D SYNC cable to the projector, ESP32 with USB power, resistors, an optional push button and an optional infrared photodiode">
 
-*The finished board, with the optional photodiode (left) and the button's two black wires. Two 2 kΩ resistors side by side stand in for the 1 kΩ one.*
+*The finished bridge. Yellow labels mark optional parts. [A labelled close-up of the board](docs/perfboard.md) is on the perfboard page.*
 
 <img src="docs/images/board-simplest.png" width="640" alt="Drawing of the simplest board: an ESP32, two resistors and a cut network cable">
 
@@ -47,10 +47,6 @@ The same firmware for all, with no settings to change:
 | **Cable only**, the main one | network cable, 1 kΩ and 200 Ω resistors | Bluetooth glasses |
 | Photodiode only | BPW34 photodiode, 10 kΩ resistor, two wires | Bluetooth and infrared glasses together |
 | Both | all of the above | cable plugged in: Bluetooth. Unplugged: both kinds. The bridge changes over by itself |
-
-<img src="docs/images/bridge-photo.jpg" width="420" alt="Photo of the full build: board, network cable, metal push button and photodiode">
-
-*The full build: cable, button and photodiode.*
 
 The photodiode sits at the projector's infrared window, see [the optional part of the build guide](docs/build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next-to-it).
 

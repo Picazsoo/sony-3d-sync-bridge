@@ -9,9 +9,9 @@ A [photodiode](build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next
 A [push button](build-guide.md#2d-mode), S1, swaps the eyes with a short press and changes between 3D and 2D when held for 2 seconds. It can be left out as well; touching M16 to L16 with a
 wire does the same.
 
-![Photo of the finished board with its network cable, the button and the photodiode](images/bridge-photo.jpg)
+![Labelled photo of the finished board: ESP32, R1, R2, R3, photodiode, button wires and the eight cable wires by plug pin](images/board-photo-labels.jpg)
 
-*Built on 2026-12-30 with the photodiode and the button. R2 is two 2 kΩ resistors side by side. The four unused wires are soldered to empty pads of their own at the edge. Two of them
+*Built on 2026-12-30 with the photodiode and the button. The numbers are the pins of the network plug, yellow labels mark optional parts. R2 is two 2 kΩ resistors side by side. The four unused wires are soldered to empty pads of their own at the edge. Two of them
 carry **12.9 V**, so those pads must touch nothing and be covered on both sides. Insulating the wires as described below is safer.*
 
 ## Circuit
