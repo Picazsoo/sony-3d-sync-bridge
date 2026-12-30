@@ -182,7 +182,7 @@ A swap setting saved on a board wins over the default in the code, which is `swa
 ### 2D mode
 
 > [!NOTE]
-> New. It switches on and off on the ESP32 by serial command. Not yet tried: real glasses, and the wire on GPIO4.
+> Tried with real glasses on 2026-12-30 and reported to work perfectly. Which glasses, and with which film, was not noted.
 
 For anyone who does not want depth, while the film still plays in 3D: both lenses open for the same eye's picture and stay closed for the other. It works with the
 cable and with the photodiode, and the open time follows the Bri'ness menu as in 3D.
@@ -288,7 +288,6 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 
 ## Not tested yet
 
-- [2D mode](#2d-mode): the wire on GPIO4, whether the glasses accept the same times for both lenses, and how much it flickers
 - [Stopping Bluetooth](#saving-the-glasses-batteries) after 5 minutes without 3D: waking by a 3D signal or a touch, whether the glasses then switch off, and whether they need a press afterwards
 - The cable with the newest firmware, the one with the photodiode input. The cable results are from the version before; on a PC both behave the same
 - Plugging the cable in and out during a film with the [photodiode](#optional-a-photodiode-instead-of-the-cable-or-next-to-it) fitted, using a remote control during a film, and how

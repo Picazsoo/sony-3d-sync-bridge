@@ -103,6 +103,8 @@ pairs, Bluetooth and infrared, at the same time. By eye; nothing was measured, a
 - A PC searching for Bluetooth devices restarted the ESP32 a few seconds later: the controller crashes when it is asked for a name it does not have.
   Every version before had this. It now has the name "HW40ES 3D", and five searches, four awake and one asleep, passed without a restart.
 
+**2D mode with real glasses, 2026-12-30:** reported to work perfectly. By eye; which glasses and what content was not noted.
+
 1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.
 2. Depth inside out: touch GPIO4 to GND once (swaps the eyes).
 3. Double image: hold GPIO25 (later) or GPIO32 (earlier) to GND, 0.25 ms per step.
