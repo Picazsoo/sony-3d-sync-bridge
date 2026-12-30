@@ -125,14 +125,9 @@ static void IRAM_ATTR rx_again() {
 static void IRAM_ATTR on_light(void *) {
   int64_t t = esp_timer_get_time();
   uint32_t st = RMT.int_st.val;
-  RMT.int_clr.val = st;
-  if (!(st & (RX_END | RX_ERR))) return;
+  if (!(st & RX_END)) { RMT.int_clr.val = st; return; }
   RMT.conf_ch[RX_CH].conf1.rx_en = 0;
-  RMT.conf_ch[RX_CH].conf1.mem_owner = 0;
-  if (st & RX_ERR) {                                     // memory full: not the projector. Resting keeps noise from loading the CPU
-    rx_errors = rx_errors + 1; rx_rest = true;
-    return;
-  }
+  RMT.int_clr.val = st;
   {
     volatile Burst &b = bursts[burst_head % 24];
     int n = 0; bool over = true;
@@ -157,7 +152,7 @@ static bool rx_start() {
   if (rmt_config(&c) != ESP_OK) return false;
   if (LIGHT_PIN < 34) gpio_pulldown_en((gpio_num_t)LIGHT_PIN);              // quiet with nothing connected. 34 to 39 have no such resistor
   return rmt_isr_register(on_light, nullptr, ESP_INTR_FLAG_IRAM, &handle) == ESP_OK &&
-         rmt_set_rx_intr_en(RX_CH, true) == ESP_OK && rmt_set_err_intr_en(RX_CH, true) == ESP_OK && rmt_rx_start(RX_CH, true) == ESP_OK;
+         rmt_set_rx_intr_en(RX_CH, true) == ESP_OK && rmt_rx_start(RX_CH, true) == ESP_OK;
 }
 
 // The last change was 450 us before the report; the pulses are counted back from there.
@@ -176,14 +171,15 @@ static void unpack(const volatile Burst &b, IrLight &l) {
 
 // ---------------------------------------------------------------- checks of the wiring
 // "light": for 20 minutes the LED shows every flash that reaches the photodiode, such as a remote control's. Then back to normal.
-static bool light_test = false;
-static uint32_t light_from, light_last, light_pulses, light_bursts, light_long;
+static bool light_test = false, light_self = false;
+static uint32_t light_from, light_last, light_pulses, light_bursts, light_long, light_errors;
 
-static void light_begin() { light_test = true; light_from = millis(); light_last = light_from - 1000; light_pulses = light_bursts = light_long = 0; }
+static void light_begin() { light_test = true; light_from = millis(); light_last = light_from - 1000; light_errors = rx_errors; light_pulses = light_bursts = light_long = 0; }
 
 static void light_loop(uint32_t ms) {
-  static uint32_t errors = 0, printed = 0; static bool news = false; static int high = 0;
-  if (rx_errors != errors) { light_long += rx_errors - errors; errors = rx_errors; light_last = ms; }
+  static uint32_t printed = 0; static bool news = false; static int high = 0;
+  if ((int32_t)(ms - light_from) < 0) return;
+  if (rx_errors != light_errors) { light_long += rx_errors - light_errors; light_errors = rx_errors; light_last = ms; }
   bool on = digitalRead(LIGHT_PIN);
   high = on ? high + 1 : 0;
   if (on) light_last = ms;
@@ -194,7 +190,12 @@ static void light_loop(uint32_t ms) {
                   high > 100 ? ", ALWAYS ON: photodiode reversed, shorted or in bright light" : "");
     printed = ms; news = false;
   }
-  if (ms - light_from > 20 * 60000) { light_test = false; Serial.println("light test over, back to normal"); }
+  if (light_self) {                                        // like a remote control: 9 ms, then 0.6 ms with pauses, every 110 ms
+    static int64_t next = 0; static int step = 0; int64_t now = esp_timer_get_time();
+    if (now >= next) { bool lit = step % 2 == 0; ledcWrite(4, lit ? 85 : 0); next = now + (step == 0 ? 9000 : step == 1 ? 4500 : lit ? 600 : step >= 65 ? 40000 : 1000); step = step >= 65 ? 0 : step + 1; }
+    if ((int32_t)(ms - light_from) > 10000) { light_self = false; ledcDetachPin(SIM_PIN); pinMode(SIM_PIN, INPUT); rx_from(LIGHT_PIN); light_test = false; Serial.println("light self-test over"); }
+  }
+  if ((int32_t)(ms - light_from) > 20 * 60000) { light_test = false; Serial.println("light test over, back to normal"); }
 }
 
 // "pins": looks for shorts with nothing but the chip's weak pull resistors, then restarts. Network cable unplugged.
@@ -404,6 +405,7 @@ static void status() {
   static const char *const names[] = {"auto", "cable", "ir"};
   char share[24] = "no lock";
   if (light_.share() >= 0) snprintf(share, sizeof(share), "%d %% received", light_.share());
+  Serial.printf("up %.0f s, last restart: %d (1 power, 3 or 4 software, 9 low voltage) | GPIO%d %d\n", esp_timer_get_time() / 1e6, (int)esp_reset_reason(), LIGHT_PIN, digitalRead(LIGHT_PIN));
   Serial.printf("source %s, using %s%s | photodiode %s: %s, %d codes/s, unread pulses %u, overflows %u\n", names[source_.mode],
                 sync_pin == SIM_PIN ? "the test signal" : source_.ir ? "infrared" : "the cable", inputs.carrying(now) ? ", carrying on without it" : "",
                 !rx_ok ? "FAILED" : inputs.fitted ? "ok" : "never heard", share, light_.rate(), light_.bad, rx_errors);
@@ -474,6 +476,9 @@ static void command(String s) {
     rx_loop = true; rx_from(IR_PIN); light_.reset(); command("ir test");
   }
   else if (s == "light") { command("real"); light_begin(); Serial.println("light test: the LED shows every flash on the photodiode, for 20 minutes"); }
+  else if (s == "light self") {                           // the same without a remote: a 38 kHz signal through the chip, for 10 seconds
+    command("real"); ledcSetup(4, 38000, 8); ledcAttachPin(SIM_PIN, 4); rx_from(SIM_PIN); light_begin(); light_self = true; Serial.println("light self-test");
+  }
   else if (s == "pins") check_pins();
   else if (s == "wifi on") wifi(true);
   else if (s == "wifi off") wifi(false);
@@ -485,7 +490,7 @@ static void command(String s) {
   else if (s == "fresh") { set_.fresh = !set_.fresh; Serial.printf("fresh %d\n", set_.fresh); }
   else if (s == "gap" && lamp) { ledc_timer_pause(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); gap_end = millis() + 3007; Serial.println("signal gap"); }
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
-  else if (s == "real") { light_test = false; if (rx_loop) { rx_loop = source_.ir = false; ir_test = false; update_ir(); rx_from(LIGHT_PIN); light_.reset(); inputs.sending(esp_timer_get_time()); } lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
+  else if (s == "real") { light_test = false; if (light_self) { light_self = false; rx_from(LIGHT_PIN); } if (rx_loop) { rx_loop = source_.ir = false; ir_test = false; update_ir(); rx_from(LIGHT_PIN); light_.reset(); inputs.sending(esp_timer_get_time()); } lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
   else if (s == "status") status();
   else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, ir on|off, ir shift <us>, ir test, ir loop, source auto|cable|ir, light, pins, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
 }
@@ -548,9 +553,11 @@ void loop() {
 
   inputs.loop = rx_loop;
   if (ir.on()) inputs.sending(now);
+  // Memory full: a remote control or noise. The error is not an interrupt, because it would come again and again until the watchdog
+  // restarts the chip. The receiver rests for 5 ms and starts afresh.
   static uint32_t rest_from = 0;
-  if (!rx_rest) rest_from = ms;
-  else if (ms - rest_from >= 5) { rx_rest = false; rx_again(); }
+  if (!rx_rest && RMT.int_raw.val & RX_ERR) { RMT.conf_ch[RX_CH].conf1.rx_en = 0; rx_errors = rx_errors + 1; rx_rest = true; rest_from = ms; }
+  if (rx_rest && ms - rest_from >= 5) { rx_rest = false; RMT.conf_ch[RX_CH].conf1.rx_en = 0; RMT.int_clr.val = RX_ERR; rx_again(); }
   if (burst_head - burst_tail > 20) burst_tail = burst_head - 20;
   while (burst_tail != burst_head) {
     IrLight l; unpack(bursts[burst_tail % 24], l); burst_tail++;
