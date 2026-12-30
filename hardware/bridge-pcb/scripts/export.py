@@ -44,7 +44,7 @@ note(J, "JLCPCB - cart.jlcpcb.com/quote\n\n1. Upload 1-gerbers.zip.\n2. " + BOAR
 3. Switch on PCB Assembly: top side, quantity 2. Pick Standard: the ESP32 module is left out with Economic. Confirm Parts Placement: Yes.
 4. Upload 2-bom.csv and 3-placement.csv.
 5. Every part must be found (%d parts, %d different). J3 and TP1-TP5 are left empty on purpose.
-6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, J1, J2, and the infrared parts: D4-D7 flat side (cathode) to the left, D8, U4, U5, Q3.
+6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, J1, J2, and the infrared parts: D4-D7 flat side (cathode, on this LED the longer leg) to the left, D8, U4, U5, Q3.
 """ % (len(pw), len(groups)))
 note(W, "PCBWay - pcbway.com, PCB Assembly quote\n\n1. " + BOARD + """
 2. Assembly: turnkey (PCBWay buys the parts), top side, quantity 5. Different parts: %d. SMD parts per board: %d. Through-hole parts per board: %d.
@@ -53,7 +53,8 @@ note(W, "PCBWay - pcbway.com, PCB Assembly quote\n\n1. " + BOARD + """
 
    J3 and TP1-TP5 are intentionally not fitted. Placement angles are KiCad angles, coordinates in mm.
    Please follow the pin 1 marks on the silkscreen. D3: the cathode is pad 1, connected to GND, at the closed end of the outline.
-   D4-D7: the cathode (flat side of the LED) is pad 1, at the flat side of the outline. Mount them upright.
+   D4-D7 (SFH 4550): the cathode is pad 1, at the flat side of the outline. Match the flat side of the LED to it. Do not go by leg length:
+   on this LED the LONGER leg is the cathode, the opposite of most LEDs. Mount them upright.
    The U1 antenna points to the board edge without copper. Do not replace U1 with an S3, C3 or C6 module.
    Please ask before replacing any part and send photos of the first assembled board for approval.
 """ % (len(groups), SMD, THT))

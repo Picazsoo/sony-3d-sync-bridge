@@ -9,6 +9,7 @@ PCBWay - pcbway.com, PCB Assembly quote
 
    J3 and TP1-TP5 are intentionally not fitted. Placement angles are KiCad angles, coordinates in mm.
    Please follow the pin 1 marks on the silkscreen. D3: the cathode is pad 1, connected to GND, at the closed end of the outline.
-   D4-D7: the cathode (flat side of the LED) is pad 1, at the flat side of the outline. Mount them upright.
+   D4-D7 (SFH 4550): the cathode is pad 1, at the flat side of the outline. Match the flat side of the LED to it. Do not go by leg length:
+   on this LED the LONGER leg is the cathode, the opposite of most LEDs. Mount them upright.
    The U1 antenna points to the board edge without copper. Do not replace U1 with an S3, C3 or C6 module.
    Please ask before replacing any part and send photos of the first assembled board for approval.

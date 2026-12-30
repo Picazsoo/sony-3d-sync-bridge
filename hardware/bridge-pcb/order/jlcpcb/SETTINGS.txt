@@ -7,4 +7,4 @@ JLCPCB - cart.jlcpcb.com/quote
 3. Switch on PCB Assembly: top side, quantity 2. Pick Standard: the ESP32 module is left out with Economic. Confirm Parts Placement: Yes.
 4. Upload 2-bom.csv and 3-placement.csv.
 5. Every part must be found (59 parts, 29 different). J3 and TP1-TP5 are left empty on purpose.
-6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, J1, J2, and the infrared parts: D4-D7 flat side (cathode) to the left, D8, U4, U5, Q3.
+6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, J1, J2, and the infrared parts: D4-D7 flat side (cathode, on this LED the longer leg) to the left, D8, U4, U5, Q3.

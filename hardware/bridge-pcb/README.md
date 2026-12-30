@@ -12,7 +12,7 @@ One factory-made board that replaces the ESP32 dev board and the breadboard: ESP
 | RESET, BOOT | Rarely needed; programming over USB resets the board by itself |
 | LOCK | Blue status light, GPIO2 |
 | SYNC, EN, TX, RX pads | Bare test pads for a multimeter or logic analyser |
-| IR OUT | Four 5 mm infrared LEDs (Osram SFH 4550, 850 nm), about 0.25 A in short pulses, on GPIO26. Beam only +-3 degrees: bend the legs so they point at the screen |
+| IR OUT | Four 5 mm infrared LEDs (Osram SFH 4550, 850 nm), about 0.25 A in short pulses, on GPIO26. Beam only +-3 degrees: bend the legs so they point at the screen. **Fit them by the flat side, not by leg length:** the flat side is the cathode, and on this LED the cathode is the longer leg |
 | IR IN | Photodiode and amplifier on GPIO34, for recording infrared signals. Rests at 0.3 V, light pulses go up. Test pad IR |
 | Six holes, not fitted | 3V3, GND, GPIO25 (later), GPIO32 (earlier), GPIO26 (shared with the infrared LEDs), 5V |
 
@@ -31,6 +31,8 @@ Before paying:
 1. All 29 different parts must be found and in stock.
 2. In JLCPCB's placement preview, check that U1's antenna points to the bare end of the board, that pin 1 of U1, U2, U3, D1, D2, Q1, Q2 is at the small white triangle, that the USB and RJ45 openings face the board edges, and that D3's cathode is at the closed end of its outline. The turns and shifts in the file were corrected against JLCPCB's own preview on 2026-12-26, where every part then lined up with its pads.
 3. Order the smallest batch.
+
+When the boards arrive, look at D4-D7: the flat side of each LED must be at the flat side of the printed outline. A reversed LED stays dark, and so does the one in series with it.
 
 ## First start
 
