@@ -57,7 +57,7 @@ extern "C" bool btInUse() { return true; }      // keep the controller's memory
 static const int SYNC_PIN = 27, SIM_PIN = 14, LED_PIN = 2;
 static const int LATER_PIN = 25, EARLIER_PIN = 32, SWAP_PIN = 4, IR_PIN = 26;
 #ifndef LIGHT_GPIO
-#define LIGHT_GPIO 33                                   // photodiode, optional. The rev 3 board has it on 34: env bridge-pcb-rev3
+#define LIGHT_GPIO 33                                   // photodiode, optional
 #endif
 static const int LIGHT_PIN = LIGHT_GPIO;
 

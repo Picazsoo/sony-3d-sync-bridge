@@ -1,46 +1,66 @@
-# Bridge board (rev 3)
+# Bridge board (rev 4)
 
-One factory-made board that replaces the ESP32 dev board and the breadboard: ESP32-WROOM-32E module soldered on, USB-C for power and programming, RJ45 socket for the projector's 3D SYNC port. 64 x 48 mm, two layers, all parts on top. **Not built or tested yet.**
+One factory-made board that replaces the ESP32 dev board and the perfboard: ESP32-WROOM-32E module soldered on, USB-C for power and programming, RJ45 socket for the projector's 3D SYNC port, and the infrared photodiode on a piece that can be cut off. 64 x 48 mm over all, two layers, all parts on top. **Not built or tested yet.**
 
-![Board](board.png)
+![Board from above](board.png)
+
+*The picture lacks three bodies KiCad has no model for: the RJ45 socket on the left, the USB-C socket and the photodiode in the middle of the small piece.*
 
 | Part | What it does |
 |---|---|
 | RJ45 "3D SYNC" | Projector's 3D SYNC port, ordinary straight network cable. Pins 1 and 2 carry 12.9 V and connect to nothing |
+| Small piece at the top | BPW34S photodiode for the projector's infrared, looking up. Works as delivered, or cut off at the end of a wire, see below |
 | USB-C | Power (any phone charger) and programming |
-| SWAP EYES | Hold/press for GPIO4 to GND, same as on the breadboard |
+| EYES / hold: 2D | Button on GPIO4: a tap swaps the eyes, holding it for 2 seconds switches 2D on or off |
+| BTN | Two holes for the same button on wires |
 | RESET, BOOT | Rarely needed; programming over USB resets the board by itself |
 | LOCK | Blue status light, GPIO2 |
-| SYNC, EN, TX, RX pads | Bare test pads for a multimeter or logic analyser |
-| IR OUT | Four 5 mm infrared LEDs (Osram SFH 4550, 850 nm), about 0.25 A in short pulses, on GPIO26. Beam only +-3 degrees: bend the legs so they point at the screen. **Fit them by the flat side, not by leg length:** the flat side is the cathode, and on this LED the cathode is the longer leg |
-| IR IN | Photodiode and amplifier on GPIO34, for recording infrared signals or as the source of sync. The bridge firmware listens on GPIO33 unless built with `pio run -e bridge-pcb-rev3`; not tried on this board. Rests at 0.3 V, light pulses go up. Test pad IR |
-| Six holes, not fitted | 3V3, GND, GPIO25 (later), GPIO32 (earlier), GPIO26 (shared with the infrared LEDs), 5V |
+| SYNC, EN, TX, RX, IR pads | Bare test pads for a multimeter or logic analyser |
 
-The wiring to the ESP32 is the same as on the breadboard (sync on GPIO27 through 1 kOhm, 200 Ohm from pin 3 to GND), so the firmware runs unchanged. Added: protection diodes on the sync and USB lines, and a 0.75 A resettable fuse on the USB power.
+It is the circuit of the [perfboard version](../../docs/perfboard.md) (sync on GPIO27 through 1 kOhm, 200 Ohm from pin 3 to GND, photodiode on GPIO33 with 10 kOhm to GND), so the normal firmware runs on it. Added: protection diodes on the sync, infrared and USB lines, 200 Ohm in the photodiode's 3.3 V so that a lead touching ground does no harm, and a 0.75 A resettable fuse on the USB power.
 
-Rev 2 (2026-12-26) added the fuse and the test pads. Rev 3 (2026-12-26) added the infrared sender and receiver in a new 12 mm strip along the top; the rev 2 part moved down unchanged. Rev 2 is git tag `pcb-rev2`.
+## The break-away sensor
 
-Infrared notes: the firmware sends infrared codes on GPIO26, which worked on a breadboard but has not been tried on this board. C7 passes only pulses to the LED switch, so a stuck pin cannot leave the LEDs on. The receiver takes raw light pulses, not a 38 kHz remote-control carrier. It also sees the board's own LEDs. The projector's built-in emitter has twelve LEDs, so expect less range.
+The photodiode has to look at the projector's infrared window, so on most shelves it will need a lead.
+
+- **Leave it on** to use the cable only, or if the whole board fits in front of the window.
+- **To move it**, unplug everything and cut both bridges with side cutters along the rows of holes, first at the board, then at the small piece. Do not bend it off by hand: that strains the solder joints nearby. File the edges, and wear eye protection.
+- Join the two pairs of holes with a two-wire lead: **3V3 to 3V3, IR to IR**. Up to about 2 m is a guess. Swapped wires do no damage, it just does not work.
+- The two holes in the small piece take M2.5 screws or thin cable ties. The side with the photodiode faces the projector.
+- An ordinary BPW34 with legs can be soldered to the lead instead: cathode to 3V3, anode to IR.
+
+No copper but the two torn tracks comes closer than 1.3 mm to the slot. With a 2 m lead the signal is calculated to rise in about 3.4 us; the projector's pulses are 20 us long.
+
+![Board from below](board-back.png)
 
 ## Ordering
 
 One folder per factory: `order/jlcpcb/` and `order/pcbway/`. Each has the board (`1-gerbers.zip`), the parts list, the placement file, a picture and `SETTINGS.txt` with what to choose.
 
+**The break-away piece costs extra.** JLCPCB [treats boards joined by break-off holes as more than one design](https://jlcpcb.com/help/article/pcb-panelization) and usually charges more. Its quote shows how much. PCBWay's rule was not found.
+
 Before paying:
 
-1. All 29 different parts must be found and in stock.
-2. In JLCPCB's placement preview, check that U1's antenna points to the bare end of the board, that pin 1 of U1, U2, U3, D1, D2, Q1, Q2 is at the small white triangle, that the USB and RJ45 openings face the board edges, and that D3's cathode is at the closed end of its outline. The turns and shifts in the file were corrected against JLCPCB's own preview on 2026-12-26, where every part then lined up with its pads.
-3. Order the smallest batch.
-
-When the boards arrive, look at D4-D7: the flat side of each LED must be at the flat side of the printed outline. A reversed LED stays dark, and so does the one in series with it.
+1. All 21 different parts must be found and in stock. On 2026-12-30 JLCPCB had them all.
+2. In JLCPCB's placement preview, check that U1's antenna points to the bare end of the board, that pin 1 of U1, U2, U3, D1, D2, D5, Q1, Q2 is at the small white triangle, that the USB and RJ45 openings face the board edges, and that D3's cathode is at the closed end of its outline. The turns and shifts in the file were corrected against JLCPCB's own preview on 2026-12-26, with rev 3.
+3. In the same preview, look at **D4 on the small piece: the wide lead is the cathode and belongs on the larger pad, on the left.** Osram's datasheet and the footprint agree on that. JLCPCB's drawing of the part could not be checked.
+4. Order the smallest batch.
 
 ## First start
 
 1. **Before connecting the projector**, with the board unpowered, use the multimeter through a network cable plugged into the socket: cable pins 1 and 2 must not beep to GND (USB shell) or to anything else; pins 7 and 8 must beep to GND; pin 3 must read about 200 Ohm to GND.
-2. Plug in USB, check 3.3 V between the 3V3 and GND holes.
-3. Flash the firmware as described in `docs/build-guide.md`.
+2. Still unpowered: the IR hole must read about 10 kOhm to GND, and the 3V3 hole beside it must not beep to GND.
+3. Plug in USB. The 3V3 hole must have 3.3 V against GND, for example the round BTN hole.
+4. Flash the firmware as described in [the build guide](../../docs/build-guide.md).
+5. Send `light` and point a TV remote at the photodiode: the blue LED must flash.
 
 ## Changing it
 
 Open `bridge.kicad_pro` in KiCad 10. The files are generated by `scripts/`: `make_schematic.py`, then `kicad-cli sch export netlist`, then `make_board.py`, then `export.py` (KiCad's own Python). Changes made by hand in KiCad are lost if `make_board.py` runs again.
-The socket's hole pattern was checked against its datasheet (Ckmtw R-RJ45R08P-B000, LCSC C386756).
+The socket's hole pattern was checked against its datasheet (Ckmtw R-RJ45R08P-B000, LCSC C386756), the photodiode's against Osram's (BPW 34 S, version 1.6).
+
+| Revision | Change |
+|---|---|
+| 4 (2026-12-30) | 35 parts instead of 59, 21 different instead of 29. Out: the infrared sender, the receiver's amplifiers and the row of extra holes. New: the photodiode as on the perfboard, on the break-away piece, and the BTN holes |
+| 3 (2026-12-26) | Infrared sender and receiver. Git tag `pcb-rev3` |
+| 2 (2026-12-26) | Fuse and test pads. Git tag `pcb-rev2` |

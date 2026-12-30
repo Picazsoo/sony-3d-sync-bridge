@@ -6,31 +6,28 @@ import numpy as np, pcbnew
 from pcbnew import ToMM, VECTOR2I
 def MM(v): return pcbnew.FromMM(float(v))
 SHARE, NETLIST = sys.argv[1:3]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-W, H, STRIP, DY = 64.0, 48.0, 57.75, 12.0                 # STRIP: right of this only the antenna, no copper
+W, H, STRIP, DY = 64.0, 48.0, 57.75, 12.0                 # STRIP: right of this only the antenna, no copper. The main part starts at y = DY
+SX, SW, SH = 15.0, 22.0, 10.0                             # the break-away piece: left edge, width, height. A 2 mm slot parts it from the main part
+TABS = {'3V3_S': 19.5, 'IR_IN': 32.5}                     # its two bridges, 5 mm wide, and the track that crosses each
+BITES = (.7, 1.65, 2.6)                                   # holes left and right of the track, 0.6 mm
 PLACE = {  # ref: x, y, rotation
- 'J2': (8.0, 13.6, 90), 'J1': (26, 32.55, 0), 'U1': (51.25, 13, 270), 'U2': (25.6, 12.2, 0), 'C5': (25.6, 5.2, 180),
+ 'J2': (8.0, 13.6, 90), 'J1': (26, 32.55, 0), 'U1': (51.25, 13, 270), 'U2': (25.6, 12.2, 0), 'C5': (30.6, 6.0, 0),
  'R1': (18.9, 10.6, 0), 'D2': (19.5, 7.9, 0), 'R2': (18.9, 13.2, 0),
  'D1': (26, 23.6, 90), 'R3': (21.6, 24.6, 90), 'R4': (30.6, 24.6, 90),
- 'U3': (14.6, 26.6, 180), 'C1': (18.3, 26.6, 90), 'C2': (10.6, 26.6, 90), 'J3': (3.4, 33.6, 90),
+ 'U3': (14.6, 26.6, 180), 'C1': (18.3, 26.6, 90), 'C2': (10.6, 26.6, 90),
  'R5': (33.6, 7.6, 0), 'Q1': (33.6, 10.3, 0), 'R6': (33.6, 13.1, 0), 'Q2': (33.6, 15.9, 0),
- 'F1': (19.3, 30.9, 90), 'TP1': (25.4, 1.8, 0), 'TP2': (28.6, 1.8, 0), 'TP3': (31.8, 1.8, 0), 'TP4': (35.0, 1.8, 0),
+ 'F1': (19.3, 30.9, 90), **{'TP%d' % (i + 1): (2.6 + 3.1 * i, 34, 0) for i in range(5)}, 'J4': (3.4, 29.85, 90),
  'C3': (55.4, 1.7, 180), 'C6': (51.6, 1.7, 180), 'C4': (47.6, 1.7, 0), 'R7': (44.2, 1.7, 0),
  'R8': (39.6, 25.6, 180), 'R9': (43.6, 25.6, 180), 'SW1': (53.2, 31.7, 0), 'SW2': (45.4, 31.7, 0), 'SW3': (37.6, 31.7, 0),
  'R10': (34.6, 20.6, 90), 'D3': (34.6, 24.6, 90),
 }
 PLACE = {k: (x, y + DY, r) for k, (x, y, r) in PLACE.items()}      # rev 2 layout moved down, infrared in the new strip above it
-PLACE.update({
- 'D4': (2.73, 3.4, 0), 'D5': (9.73, 3.4, 0), 'D6': (16.73, 3.4, 0), 'D7': (23.73, 3.4, 0),
- 'Q3': (3.0, 8.9, 0), 'C7': (6.6, 7.9, 180), 'R15': (6.6, 9.6, 180), 'R11': (10.8, 7.9, 0), 'R12': (10.8, 10.3, 0), 'R13': (15.9, 7.9, 0), 'R14': (15.9, 10.3, 0), 'C8': (20.6, 8.1, 0),
- 'D8': (34, 3.0, 180), 'U4': (41.5, 3.0, 0), 'R16': (41.5, 5.9, 0), 'C10': (41.5, 7.4, 0), 'C15': (45.6, 1.6, 0), 'C12': (45.4, 5.9, 0), 'R19': (45.4, 7.4, 0),
- 'U5': (51.0, 3.0, 0), 'R20': (51.0, 5.9, 180), 'R21': (51.0, 7.4, 0), 'C13': (51.0, 8.9, 0), 'C16': (55.4, 1.6, 0),
- 'R17': (33, 7.2, 0), 'R18': (36.6, 7.2, 0), 'C11': (36.6, 8.7, 0), 'R22': (33, 8.7, 0), 'C14': (30.0, 7.2, 0), 'TP5': (38.2, 13.8, 0),
-})
-HOLES = [(x, y + DY) for x, y in [(20.5, 2.8), (3.4, 25.0), (53.2, 25.75)]]
-LABELS = [(t, x, y + DY, s) for t, x, y, s in [('RESET', 53.2, 35.3, .8), ('BOOT', 45.4, 35.3, .8), ('SWAP EYES', 37.6, 35.3, .8), ('LOCK', 34.6, 27, .8), ('3D SYNC', 14, 19.7, 1),
-          ('HW40ES 3D bridge  rev 3', 10.5, 21.5, 1), ('USB-C', 26, 21, .8),
-          ('SYNC', 25.4, 3.5, .8), ('EN', 28.6, 3.5, .8), ('TX', 31.8, 3.5, .8), ('RX', 35, 3.5, .8), ('IR', 36.7, .4, .8)]] + [('IR OUT', 25, 8.2, .8), ('IR IN', 29.2, 5.4, .8)]
-WIDE = {'VBUS': .5, '+5V': .5, '+3V3': .5, 'IR_K': .6, 'IR_A1': .5, 'IR_A2': .5, 'IR_M1': .5, 'IR_M2': .5}; SIG = .2; CLR = .17; VIA, DRILL = .6, .3; G = .1
+PLACE.update({'D4': (26.0, 3.4, 0), 'J6': (24.73, 7.5, 90), 'J5': (24.73, 14.9, 90), 'R11': (20.4, 15.6, 180), 'R12': (30.9, 14.6, 0), 'R13': (30.9, 16.2, 0), 'D5': (34.9, 15.4, 0)})
+HOLES = [(x, y + DY) for x, y in [(3.4, 25.0), (53.2, 25.75)]] + [(17.8, 4.2), (34.2, 4.2)]
+LABELS = [(t, x, y + DY, s) for t, x, y, s in [('RESET', 53.2, 35.3, .8), ('BOOT', 45.4, 35.3, .8), ('EYES / hold: 2D', 37.6, 35.3, .8), ('LOCK', 34.6, 27, .8), ('3D SYNC', 14, 19.7, 1),
+          ('HW40ES 3D bridge  rev 4', 10.5, 21.5, 1), ('USB-C', 26, 21, .8), ('BTN', 8.5, 29.85, .8), ('3V3', 22.0, 1.9, .8), ('IR', 27.27, 5.4, .8)]
+          + [(t, 2.6 + 3.1 * i, 32.2, .8) for i, t in enumerate(('SYNC', 'EN', 'TX', 'RX', 'IR'))]] + [('3V3', 22.0, 7.5, .8), ('IR', 29.6, 7.5, .8)]
+WIDE = {'VBUS': .5, '+5V': .5, '+3V3': .5, '3V3_S': .3, 'IR_IN': .3}; SIG = .2; CLR = .17; VIA, DRILL = .6, .3; G = .1
 
 b = pcbnew.CreateEmptyBoard(); ds = b.GetDesignSettings()
 ds.m_MinClearance = MM(.15); ds.m_TrackMinWidth = MM(.2); ds.m_ViasMinSize = MM(.6); ds.m_MinThroughDrill = MM(.3); ds.m_CopperEdgeClearance = MM(.3)
@@ -52,7 +49,7 @@ for ref, (fp, val, ts, fields) in comps.items():
         if fields.get(k): f.SetField(k, fields[k]); f.GetField(k).SetVisible(False)
     x, y, r = PLACE[ref]; b.Add(f); f.SetPosition(VECTOR2I(MM(x), MM(y))); f.SetOrientationDegrees(r)
     f.Reference().SetVisible(False); f.Value().SetVisible(False)
-    if ref == 'J3': f.SetDNP(True); f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True)
+    if ref in ('J4', 'J5', 'J6'): f.SetDNP(True); f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True)
     if ref.startswith('TP'): f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True)
     for p in f.Pads():
         if (ref, p.GetNumber()) in pinnet: p.SetNet(nets[pinnet[ref, p.GetNumber()]])
@@ -60,7 +57,19 @@ for ref, (fp, val, ts, fields) in comps.items():
         if ref == 'J2' and p.GetNumber() in ('1', '2'): p.SetLocalClearance(MM(.5))        # 12.9 V from the projector
 def line(x1, y1, x2, y2, layer, w):
     l = pcbnew.PCB_SHAPE(b, pcbnew.SHAPE_T_SEGMENT); l.SetStart(VECTOR2I(MM(x1), MM(y1))); l.SetEnd(VECTOR2I(MM(x2), MM(y2))); l.SetLayer(layer); l.SetWidth(MM(w)); b.Add(l)
-for a in ((0, 0, W, 0), (W, 0, W, H), (W, H, 0, H), (0, H, 0, 0)): line(*a, pcbnew.Edge_Cuts, .1)
+def outline(*pts):                                # closed; a point with a third value is reached by a half circle that bulges to that x
+    for p, q in zip(pts, pts[1:] + pts[:1]):
+        if p[:2] == q: continue
+        if len(q) == 2: line(*p[:2], *q, pcbnew.Edge_Cuts, .1); continue
+        a = pcbnew.PCB_SHAPE(b, pcbnew.SHAPE_T_ARC); a.SetArcGeometry(*(VECTOR2I(MM(x), MM(y)) for x, y in (p[:2], (q[2], (p[1] + q[1]) / 2), q[:2]))); a.SetLayer(pcbnew.Edge_Cuts); a.SetWidth(MM(.1)); b.Add(a)
+(L, Rt), E = sorted(TABS.values()), 3.5                   # a bridge is 7 mm wide at its ends and 5 mm in the middle: the 2 mm cutter leaves half circles
+outline((0, DY), (L - E, DY), (L - E, SH, L - E + 1), (SX, SH), (SX, 0), (SX + SW, 0), (SX + SW, SH), (Rt + E, SH), (Rt + E, DY, Rt + E - 1), (W, DY), (W, H), (0, H))
+outline((L + E, SH), (Rt - E, SH), (Rt - E, DY, Rt - E + 1), (L + E, DY), (L + E, SH, L + E - 1))
+bites = [(x + k * o, y) for x in TABS.values() for y in (SH - .3, DY + .3) for o in BITES for k in (-1, 1)]
+f = pcbnew.FOOTPRINT(b); f.SetReference('BITES'); f.Reference().SetVisible(False); f.Value().SetVisible(False); f.SetBoardOnly(True); f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True); b.Add(f)
+for x, y in bites:
+    p = pcbnew.PAD(f); p.SetAttribute(pcbnew.PAD_ATTRIB_NPTH); p.SetShape(pcbnew.PAD_SHAPE_CIRCLE); p.SetSize(VECTOR2I(MM(.6), MM(.6))); p.SetDrillSize(VECTOR2I(MM(.6), MM(.6)))
+    p.SetLayerSet(pcbnew.PAD.UnplatedHoleMask()); f.Add(p); p.SetPosition(VECTOR2I(MM(x), MM(y)))
 for i, (x, y) in enumerate(HOLES):
     f = pcbnew.FootprintLoad(os.path.join(SHARE, 'footprints', 'MountingHole.pretty'), 'MountingHole_2.7mm_M2.5')
     f.SetFPID(pcbnew.LIB_ID('MountingHole', 'MountingHole_2.7mm_M2.5')); f.SetReference('H%d' % (i + 1)); b.Add(f); f.SetPosition(VECTOR2I(MM(x), MM(y)))
@@ -70,8 +79,8 @@ def text(t, x, y, sz, layer=pcbnew.F_SilkS, just=None):
     if layer == pcbnew.B_SilkS: q.SetMirrored(True)
     b.Add(q)
 for l in LABELS: text(*l)
-for i, t in enumerate(('3V3', 'GND', '25', '32', '26', '5V')): text(t, 3.4 + 2.54 * i, 31.4 + DY, .8)
 text('RJ45 pins 1+2: 12.9 V, not connected', 27, 19.5 + DY, 1, pcbnew.B_SilkS)
+text('Can be cut off. Then wire', 26, 1.1, .8, pcbnew.B_SilkS); text('3V3 to 3V3', 26, 2.6, .8, pcbnew.B_SilkS); text('and IR to IR', 26, 4.1, .8, pcbnew.B_SilkS)
 
 # ---- router: shortest path on a 0.1 mm grid, two layers
 nx, ny = int(W / G) + 1, int(H / G) + 1
@@ -91,7 +100,9 @@ for f in b.GetFootprints():
         lay = (0, 1) if th else (0,); net = p.GetNetname() if p.GetNumber() else None
         extra = .35 if (f.GetReference() == 'J2' and p.GetNumber() in ('1', '2')) else .35 if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH else 0
         items.append((net or object(), lay, d, extra)); pads.append((net, lay, d, f.GetReference() + '.' + p.GetNumber(), p))
-edge = np.minimum(np.minimum(X, STRIP - X), np.minimum(Y, H - Y))
+def inside(x1, y1, x2, y2): return np.minimum(np.minimum(X - x1, x2 - X), np.minimum(Y - y1, y2 - Y))
+CUT = 1.3                                         # all copper but the two crossing tracks stays this far from the slot
+edge = np.max([inside(0, DY + CUT - .3, STRIP, H), inside(SX + SW + 1, DY, STRIP, H), inside(SX, 0, SX + SW, SH - CUT + .3)], axis=0)
 smd = np.min([p[2] for p in pads], axis=0)
 def blocked(net, half):
     m = [edge < half + .32, edge < half + .32]
@@ -103,6 +114,12 @@ def blocked(net, half):
 def seg_dist(x1, y1, x2, y2):
     L = (x2 - x1) ** 2 + (y2 - y1) ** 2; t = np.clip(((X - x1) * (x2 - x1) + (Y - y1) * (y2 - y1)) / L, 0, 1) if L else 0
     return np.hypot(X - x1 - t * (x2 - x1), Y - y1 - t * (y2 - y1))
+class Spot:                                       # the track across a bridge counts as a pad on both sides of it
+    def __init__(s, x, y): s.p = VECTOR2I(MM(x), MM(y))
+    def GetPosition(s): return s.p
+for n, x in TABS.items():
+    y1, y2 = SH - CUT - .2, DY + CUT + .2; t = pcbnew.PCB_TRACK(b); t.SetStart(VECTOR2I(MM(x), MM(y1))); t.SetEnd(VECTOR2I(MM(x), MM(y2))); t.SetWidth(MM(.3)); t.SetLayer(pcbnew.F_Cu); t.SetNet(nets[n]); b.Add(t)
+    d = seg_dist(x, y1, x, y2) - .15; items.append((n, (0,), d, 0)); pads.append((n, (0,), d, 'bridge ' + n, Spot(x, y1)))
 DIRS = [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)]
 def route(net, width):
     tgt = list({(q.GetPosition().x, q.GetPosition().y): (lay, d, name) for n, lay, d, name, q in pads if n == net}.values())
@@ -175,7 +192,7 @@ placed = []; done = set()
 for n, lay, d, name, p in pads:
     k = (p.GetPosition().x, p.GetPosition().y)
     if n == 'GND' and lay == (0,) and not name.startswith('U1.39') and k not in done: done.add(k); ground_stub(d, name)
-ORDER = ['IO26', 'IR_PD', 'IR_S1', 'IR_FB', 'IR_C', 'IR_AC', 'IR_REF', 'IR_M1', 'IR_M2', 'IR_K', 'IR_A1', 'IR_A2', 'IR_G', 'USB_DM', 'USB_DP', 'VBUS', '+5V', 'CC1', 'CC2', 'DET', 'SYNC_IN', 'Q1B', 'Q2B', 'DTR', 'RTS', 'LED_A', 'LED', 'U0RXD', 'U0TXD', 'EN', 'IO0', 'SWAP', 'SYNC', '+3V3', '+3V3A', 'IR_RX', 'IO25', 'IO32']
+ORDER = ['3V3_S', 'IR_IN', 'USB_DM', 'USB_DP', 'VBUS', '+5V', 'CC1', 'CC2', 'DET', 'SYNC_IN', 'Q1B', 'Q2B', 'DTR', 'RTS', 'LED_A', 'LED', 'U0RXD', 'U0TXD', 'EN', 'IO0', 'SWAP', 'SYNC', '+3V3', 'IR']
 if len(sys.argv) > 3: OUT = sys.argv[3]; ORDER = sys.argv[4].split(',') + [n for n in ORDER if n not in sys.argv[4].split(',')]
 bad = []
 for n in ORDER:
@@ -186,17 +203,18 @@ for n in ORDER:
 def ok_via(x, y):
     i, j = int(round(y / G)), int(round(x / G)); return not nov[i, j]
 nov = np.logical_or(*blocked('GND', VIA / 2)) | (smd < VIA / 2 + .1); nv = 0
-cand = [(x, y) for y in np.arange(1.2, H, 1.2) for x in np.arange(1.2, STRIP, 1.2)]
+drilled = [(ToMM(t.GetPosition().x), ToMM(t.GetPosition().y)) for t in b.GetTracks() if t.GetClass() == 'PCB_VIA']
+cand = [(x, y) for y in np.arange(DY + 1.2, H, 1.2) for x in np.arange(1.2, STRIP, 1.2)]
 for x, y in cand:
-    if ok_via(x, y) and all(math.hypot(x - u, y - w) > 2.3 for u, w in placed):
+    if ok_via(x, y) and all(math.hypot(x - u, y - w) > 2.3 for u, w in placed) and all(math.hypot(x - u, y - w) > .82 for u, w in drilled):
         v = pcbnew.PCB_VIA(b); v.SetPosition(VECTOR2I(MM(float(x)), MM(float(y)))); v.SetWidth(MM(VIA)); v.SetDrill(MM(DRILL)); v.SetNet(nets['GND']); b.Add(v); placed.append((x, y))
 for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
     z = pcbnew.ZONE(b); z.SetLayer(layer); z.SetNet(nets['GND']); z.SetLocalClearance(MM(.2)); z.SetMinThickness(MM(.2)); z.SetThermalReliefGap(MM(.25)); z.SetThermalReliefSpokeWidth(MM(.3))
     z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS); o = z.Outline(); o.NewOutline()
-    for x, y in ((.5, .5), (STRIP - .1, .5), (STRIP - .1, H - .5), (.5, H - .5)): o.Append(MM(x), MM(y))
+    for x, y in ((.5, DY + CUT), (SX + SW + 1, DY + CUT), (SX + SW + 1, DY + .5), (STRIP - .1, DY + .5), (STRIP - .1, H - .5), (.5, H - .5)): o.Append(MM(x), MM(y))
     b.Add(z)
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
-b.GetTitleBlock().SetTitle('HW40ES 3D sync to Bluetooth bridge'); b.GetTitleBlock().SetRevision('3')
+b.GetTitleBlock().SetTitle('HW40ES 3D sync to Bluetooth bridge'); b.GetTitleBlock().SetRevision('4')
 pcbnew.SaveBoard(os.path.join(OUT, 'bridge.kicad_pcb'), b)
 print('ground vias', len(placed), 'not routed', bad)
 
@@ -207,3 +225,7 @@ pro = {'meta': {'filename': 'bridge.kicad_pro', 'version': 3},
        'net_settings': {'classes': [{'name': 'Default', 'clearance': .15, 'track_width': .2, 'via_diameter': .6, 'via_drill': .3, 'diff_pair_gap': .2, 'diff_pair_width': .2,
                  'microvia_diameter': .3, 'microvia_drill': .1, 'priority': 2147483647, 'pcb_color': 'rgba(0, 0, 0, 0.000)', 'schematic_color': 'rgba(0, 0, 0, 0.000)', 'line_style': 0, 'wire_width': 6, 'bus_width': 12}], 'meta': {'version': 4}}}
 json.dump(pro, open(os.path.join(OUT, 'bridge.kicad_pro'), 'w', newline='\n'), indent=2)
+open(os.path.join(OUT, 'bridge.kicad_dru'), 'w', newline='\n').write('''(version 1)
+# the holes of the break-away bridges are meant to be close: 0.35 mm, as both factories ask for
+(rule "break-away holes" (condition "A.Reference == 'BITES' && B.Reference == 'BITES'") (constraint hole_to_hole (min 0.34mm)))
+''')

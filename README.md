@@ -113,7 +113,7 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 | Bluetooth off after 5 minutes without 3D, to save the glasses' batteries | goes silent and wakes on the ESP32, not tried with glasses |
 | Two pairs at the same moment, a whole film, other glasses, other projectors | not confirmed |
 | Wi-Fi tuning page | written, not tried |
-| [Factory-made board](hardware/bridge-pcb) | designed, **not built or tested** |
+| [Factory-made board](hardware/bridge-pcb), with the photodiode on a break-away piece | designed, **not built or tested** |
 | Photodiode at the projector's infrared window, no cable | works. Tried on the HW40ES on 2026-12-30: 3D on both pairs, Bluetooth and infrared, at the same time |
 | Changing between cable and photodiode during a film, a remote control used during a film | tested on a PC only |
 | Cable with the newest firmware, the one with the photodiode input | tested on a PC only; the cable results above are from the version before |

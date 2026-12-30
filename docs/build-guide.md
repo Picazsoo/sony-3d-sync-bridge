@@ -248,7 +248,7 @@ sunlight blinds the photodiode, the bridge goes on for 5 seconds, then locks aga
 `ir loop` tests decoding without any wiring, by feeding the bridge's own codes back in through the chip; `real` ends it. With auto and a photodiode fitted, a sync on the cable
 counts only if it is high for more than 2 ms and less than 47 % of the cycle, as on the HW40ES, so that a loose cable cannot pass for a signal. `source cable` takes any.
 
-The [factory-made board](../hardware/bridge-pcb) has its photodiode on GPIO34. Build for it with `pio run -e bridge-pcb-rev3`.
+The [factory-made board](../hardware/bridge-pcb) has the photodiode on a piece that can be cut off and wired back. It has not been built yet.
 
 ## How it works
 
@@ -327,7 +327,7 @@ projector's own infrared to within 3 us at every Bri'ness setting. The codes are
 - `ir test` sends only the infrared codes, at 59.94 Hz, until `ir on` or `ir off`. Bluetooth glasses get no timing from it. `status` shows whether infrared is being sent.
 
 The
-[factory-made board](../hardware/bridge-pcb) has an infrared sender and receiver and has not been built. Buying more Bluetooth glasses
+[factory-made board](../hardware/bridge-pcb) has no infrared sender, only the photodiode. Buying more Bluetooth glasses
 needs no further work: see [which glasses to buy](hardware.md#glasses).
 
 ## Credits

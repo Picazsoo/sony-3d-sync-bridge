@@ -30,10 +30,11 @@ def symbol(lib, name):
             re.findall(r'\(pin \w+ \w+\s*\(at (\S+) (\S+) (\S+)\)(.*?)\(number "([^"]*)"', b, re.S)]
     return b.replace('(symbol "%s"' % name, '(symbol "%s:%s"' % (lib, name), 1), pins
 
-G, V3, V5, VA = 'GND', '+3V3', '+5V', '+3V3A'
+G, V3, V5 = 'GND', '+3V3', '+5V'
 R, C = ('Device', 'R'), ('Device', 'C')
 FR, FC, FC8 = 'Resistor_SMD:R_0603_1608Metric', 'Capacitor_SMD:C_0603_1608Metric', 'Capacitor_SMD:C_0805_2012Metric'
 SW, FSW = ('Switch', 'SW_Push'), 'Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A'
+PH2 = 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical'
 NPN = ('Transistor_BJT', 'MMBT3904'); S23 = 'Package_TO_SOT_SMD:SOT-23'
 # ref, symbol, value, footprint, x, y, manufacturer, part number, LCSC number, {pin: net}
 PARTS = [
@@ -56,7 +57,7 @@ PARTS = [
  ('R6', R, '10k', FR, 195, 75, 'UNI-ROYAL', '0603WAF1002T5E', 'C25804', {'1': 'RTS', '2': 'Q2B'}),
  ('Q2', NPN, 'MMBT3904', S23, 220, 75, 'JSCJ', 'MMBT3904(RANGE:100-300)', 'C20526', {'1': 'Q2B', '2': 'DTR', '3': 'IO0'}),
  ('U1', ('RF_Module', 'ESP32-WROOM-32E'), 'ESP32-WROOM-32E-N4', 'RF_Module:ESP32-WROOM-32E', 300, 90, 'Espressif', 'ESP32-WROOM-32E-N4', 'C701341',
-  {'2': V3, '3': 'EN', '[1,15,38,39]': G, '25': 'IO0', '35': 'U0TXD', '34': 'U0RXD', '24': 'LED', '26': 'SWAP', '10': 'IO25', '11': 'IO26', '12': 'SYNC', '8': 'IO32', '6': 'IR_RX'}),
+  {'2': V3, '3': 'EN', '[1,15,38,39]': G, '25': 'IO0', '35': 'U0TXD', '34': 'U0RXD', '24': 'LED', '26': 'SWAP', '12': 'SYNC', '9': 'IR'}),
  ('C3', C, '100nF', FC, 255, 30, 'YAGEO', 'CC0603KRX7R9BB104', 'C14663', {'1': V3, '2': G}),
  ('C6', C, '22uF', FC8, 268, 30, 'Samsung', 'CL21A226MAQNNNE', 'C45783', {'1': V3, '2': G}),
  ('R7', R, '10k', FR, 150, 120, 'UNI-ROYAL', '0603WAF1002T5E', 'C25804', {'1': V3, '2': 'EN'}),
@@ -65,7 +66,7 @@ PARTS = [
  ('R8', R, '10k', FR, 150, 145, 'UNI-ROYAL', '0603WAF1002T5E', 'C25804', {'1': V3, '2': 'IO0'}),
  ('SW2', SW, 'BOOT', FSW, 190, 145, 'XKB Connection', 'TS-1187A-B-A-B', 'C318884', {'1': 'IO0', '2': G}),
  ('R9', R, '10k', FR, 150, 170, 'UNI-ROYAL', '0603WAF1002T5E', 'C25804', {'1': V3, '2': 'SWAP'}),
- ('SW3', SW, 'SWAP EYES', FSW, 190, 170, 'XKB Connection', 'TS-1187A-B-A-B', 'C318884', {'1': 'SWAP', '2': G}),
+ ('SW3', SW, 'EYES', FSW, 190, 170, 'XKB Connection', 'TS-1187A-B-A-B', 'C318884', {'1': 'SWAP', '2': G}),
  ('J2', ('Connector', '8P8C_Shielded'), '3D SYNC', 'bridge:RJ45_R-RJ45R08P-B000', 35, 170, 'Ckmtw', 'R-RJ45R08P-B000', 'C386756',
   {'3': 'DET', '4': 'SYNC_IN', '7': G, '8': G, 'SH': G}),
  ('R2', R, '200', FR, 75, 185, 'UNI-ROYAL', '0603WAF2000T5E', 'C8218', {'1': 'DET', '2': G}),
@@ -73,43 +74,24 @@ PARTS = [
  ('D2', ('Diode', 'BAT54S'), 'BAT54S', S23, 115, 165, 'hongjiacheng', 'BAT54S', 'C7420333', {'1': G, '2': V3, '3': 'SYNC'}),
  ('R10', R, '100', FR, 250, 160, 'UNI-ROYAL', '0603WAF1000T5E', 'C22775', {'1': 'LED', '2': 'LED_A'}),
  ('D3', ('Device', 'LED'), 'LOCK blue', 'LED_SMD:LED_0603_1608Metric', 275, 165, 'XINGLIGHT', 'XL-1608UBC-04', 'C965807', {'2': 'LED_A', '1': G}),
- ('J3', ('Connector_Generic', 'Conn_01x06'), 'EXT', 'Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical', 355, 165, '', '', '',
-  {'1': V3, '2': G, '3': 'IO25', '4': 'IO32', '5': 'IO26', '6': V5}),
- # infrared sender: two strings of two LEDs, about 0.2 A each. C7 passes only pulses, so a stuck pin cannot keep the LEDs on
- *[(r, R, '10', 'Resistor_SMD:R_1206_3216Metric', 40 + 14 * i, 228, 'UNI-ROYAL', '1206W4F100JT5E', 'C17903', {'1': V5, '2': n}) for i, (r, n) in enumerate((('R11', 'IR_A1'), ('R12', 'IR_A1'), ('R13', 'IR_A2'), ('R14', 'IR_A2')))],
- *[(r, ('Device', 'LED'), 'SFH 4550', 'LED_THT:LED_D5.0mm', 40 + 25 * i, 250, 'ams OSRAM', 'SFH 4550', 'C2900376', {'2': a, '1': k})
-   for i, (r, a, k) in enumerate((('D4', 'IR_A1', 'IR_M1'), ('D5', 'IR_M1', 'IR_K'), ('D6', 'IR_A2', 'IR_M2'), ('D7', 'IR_M2', 'IR_K')))],
- ('Q3', ('Transistor_FET', 'AO3400A'), 'AO3400A', S23, 150, 250, 'Alpha & Omega', 'AO3400A', 'C20917', {'1': 'IR_G', '2': G, '3': 'IR_K'}),
- ('C7', C, '1uF', FC, 110, 228, 'Samsung', 'CL10A105KB8NNNC', 'C15849', {'1': 'IO26', '2': 'IR_G'}),
- ('R15', R, '10k', FR, 125, 228, 'UNI-ROYAL', '0603WAF1002T5E', 'C25804', {'1': 'IR_G', '2': G}),
- ('C8', C, '22uF', FC8, 140, 228, 'Samsung', 'CL21A226MAQNNNE', 'C45783', {'1': V5, '2': G}),
- # infrared receiver: photodiode, 100k current to voltage, then pulses only x48. Rests at 0.3 V, light pulses go up
- ('D8', ('Sensor_Optical', 'BPW34-SMD'), 'BPW34S', 'OptoDevice:Osram_BPW34S-SMD', 190, 250, 'ams OSRAM', 'BPW34S-Z', 'C67891', {'1': 'IR_PD', '2': G}),
- ('U4', ('Amplifier_Operational', 'TLV9061xDBV'), 'TLV9061', 'Package_TO_SOT_SMD:SOT-23-5', 235, 250, 'Texas Instruments', 'TLV9061IDBVR', 'C398358', {'1': 'IR_S1', '2': G, '3': 'IR_REF', '4': 'IR_PD', '5': VA}),
- ('R16', R, '100k', FR, 185, 228, 'UNI-ROYAL', '0603WAF1003T5E', 'C25803', {'1': 'IR_PD', '2': 'IR_S1'}),
- ('C10', C, '10pF', FC, 200, 228, 'Samsung', 'CL10C100JB8NNNC', 'C1634', {'1': 'IR_PD', '2': 'IR_S1'}),
- ('R17', R, '100k', FR, 215, 228, 'UNI-ROYAL', '0603WAF1003T5E', 'C25803', {'1': VA, '2': 'IR_REF'}),
- ('R18', R, '10k', FR, 230, 228, 'UNI-ROYAL', '0603WAF1002T5E', 'C25804', {'1': 'IR_REF', '2': G}),
- ('C11', C, '1uF', FC, 245, 228, 'Samsung', 'CL10A105KB8NNNC', 'C15849', {'1': 'IR_REF', '2': G}),
- ('C12', C, '10nF', FC, 260, 228, 'FH', '0603B103K500NT', 'C57112', {'1': 'IR_S1', '2': 'IR_AC'}),
- ('R19', R, '100k', FR, 275, 228, 'UNI-ROYAL', '0603WAF1003T5E', 'C25803', {'1': 'IR_AC', '2': 'IR_REF'}),
- ('U5', ('Amplifier_Operational', 'TLV9061xDBV'), 'TLV9061', 'Package_TO_SOT_SMD:SOT-23-5', 280, 250, 'Texas Instruments', 'TLV9061IDBVR', 'C398358', {'1': 'IR_RX', '2': G, '3': 'IR_AC', '4': 'IR_FB', '5': VA}),
- ('R20', R, '47k', FR, 290, 228, 'UNI-ROYAL', '0603WAF4702T5E', 'C25819', {'1': 'IR_RX', '2': 'IR_FB'}),
- ('R21', R, '1k', FR, 305, 228, 'UNI-ROYAL', '0603WAF1001T5E', 'C21190', {'1': 'IR_FB', '2': 'IR_C'}),
- ('C13', C, '1uF', FC, 320, 228, 'Samsung', 'CL10A105KB8NNNC', 'C15849', {'1': 'IR_C', '2': G}),
- ('R22', R, '100', FR, 310, 250, 'UNI-ROYAL', '0603WAF1000T5E', 'C22775', {'1': V3, '2': VA}),
- ('C14', C, '10uF', FC, 325, 250, 'Samsung', 'CL10A106KP8NNNC', 'C19702', {'1': VA, '2': G}),
- ('C15', C, '100nF', FC, 340, 250, 'YAGEO', 'CC0603KRX7R9BB104', 'C14663', {'1': VA, '2': G}),
- ('C16', C, '100nF', FC, 355, 250, 'YAGEO', 'CC0603KRX7R9BB104', 'C14663', {'1': VA, '2': G}),
- ('#FLG03', ('power', 'PWR_FLAG'), 'PWR_FLAG', '', 340, 228, '', '', '', {'1': VA}),
- *[('TP%d' % (i + 1), ('Connector', 'TestPoint'), n, 'TestPoint:TestPoint_Pad_D1.5mm', 250 + 15 * i, 200, '', '', '', {'1': n}) for i, n in enumerate(('SYNC', 'EN', 'U0TXD', 'U0RXD', 'IR_RX'))],
+ ('J4', ('Connector_Generic', 'Conn_01x02'), 'BUTTON', PH2, 230, 172, '', '', '', {'1': 'SWAP', '2': G}),
+ # infrared input: the photodiode sits on a piece that can be broken off. J5 on the main part, J6 on that piece: two wires replace the torn tracks.
+ # R11 limits the current if the lead touches ground, R13 and D5 protect the ESP32
+ ('R11', R, '200', FR, 40, 240, 'UNI-ROYAL', '0603WAF2000T5E', 'C8218', {'1': V3, '2': '3V3_S'}),
+ ('R12', R, '10k', FR, 60, 240, 'UNI-ROYAL', '0603WAF1002T5E', 'C25804', {'1': 'IR_IN', '2': G}),
+ ('R13', R, '1k', FR, 80, 240, 'UNI-ROYAL', '0603WAF1001T5E', 'C21190', {'1': 'IR_IN', '2': 'IR'}),
+ ('D5', ('Diode', 'BAT54S'), 'BAT54S', S23, 110, 245, 'hongjiacheng', 'BAT54S', 'C7420333', {'1': G, '2': V3, '3': 'IR'}),
+ ('J5', ('Connector_Generic', 'Conn_01x02'), 'IR LEAD', PH2, 145, 245, '', '', '', {'1': '3V3_S', '2': 'IR_IN'}),
+ ('J6', ('Connector_Generic', 'Conn_01x02'), 'IR LEAD', PH2, 185, 245, '', '', '', {'1': '3V3_S', '2': 'IR_IN'}),
+ ('D4', ('Sensor_Optical', 'BPW34-SMD'), 'BPW34S', 'OptoDevice:Osram_BPW34S-SMD', 220, 245, 'ams OSRAM', 'BPW34S-Z', 'C67891', {'1': '3V3_S', '2': 'IR_IN'}),
+ *[('TP%d' % (i + 1), ('Connector', 'TestPoint'), n, 'TestPoint:TestPoint_Pad_D1.5mm', 250 + 15 * i, 200, '', '', '', {'1': n}) for i, n in enumerate(('SYNC', 'EN', 'U0TXD', 'U0RXD', 'IR'))],
  ('#FLG01', ('power', 'PWR_FLAG'), 'PWR_FLAG', '', 25, 90, '', '', '', {'1': V5}),
  ('#FLG02', ('power', 'PWR_FLAG'), 'PWR_FLAG', '', 45, 90, '', '', '', {'1': G}),
 ]
 NOTES = [(20, 20, 'USB-C: power and programming'), (20, 128, '5 V to 3.3 V'), (120, 20, 'USB to serial, automatic reset into the bootloader'),
-         (240, 15, 'ESP32'), (140, 105, 'Buttons'), (240, 145, 'Lock LED'), (325, 145, 'Extra pads, not fitted'),
+         (240, 15, 'ESP32'), (140, 105, 'Buttons'), (240, 145, 'Lock LED'), (215, 160, 'Holes for a button on wires'),
          (20, 215, 'Projector 3D SYNC port, straight network cable. Pins 1 and 2 carry 12.9 V and must stay unconnected'),
-         (30, 220, 'Infrared sender, 850 nm'), (175, 220, 'Infrared receiver, about 4.8 V per uA of light pulses'),]
+         (30, 230, 'Infrared input'), (175, 230, 'Break-away piece')]
 
 def prop(k, v, x, y, hide=False):
     return '(property "%s" "%s" (at %.2f %.2f 0)%s (effects (font (size 1.27 1.27))))' % (k, v, x, y, ' (hide yes)' if hide else '')
@@ -118,7 +100,7 @@ def snap(v): return round(v / 1.27) * 1.27
 for ref, (lib, name), value, fp, x, y, mfr, mpn, lcsc, nets in PARTS:
     if (lib, name) not in libs: libs[lib, name] = symbol(lib, name)
     x, y = snap(x), snap(y); pins = libs[lib, name][1]; seen = {}
-    dnp = ref == 'J3'; flag = ref[0] == '#'
+    dnp = ref in ('J4', 'J5', 'J6'); flag = ref[0] == '#'
     top = max(p[2] for p in pins)
     side = name in ('R', 'C', 'Polyfuse'); nobom = dnp or flag or name == 'TestPoint'
     body.append('(symbol (lib_id "%s:%s") (at %.2f %.2f 0) (unit 1) (exclude_from_sim no) (in_bom %s) (on_board yes) (dnp %s) (uuid "%s")' %
@@ -147,7 +129,7 @@ for ref, (lib, name), value, fp, x, y, mfr, mpn, lcsc, nets in PARTS:
                     (seen[at], *end, rot, 'right' if rot in (180, 270) else 'left', uid(ref, num, 'l')))
 for i, (x, y, t) in enumerate(NOTES):
     body.append('(text "%s" (exclude_from_sim no) (at %d %d 0) (effects (font (size 2 2) bold) (justify left)) (uuid "%s"))' % (t, x, y, uid('note', i)))
-sch = '(kicad_sch (version 20250114) (generator "make_schematic") (generator_version "9.0") (uuid "%s") (paper "A3")\n(title_block (title "HW40ES 3D sync to Bluetooth bridge") (date "2026-12-26") (rev "3"))\n(lib_symbols\n%s)\n%s\n(sheet_instances (path "/" (page "1")))\n(embedded_fonts no))\n' % (
+sch = '(kicad_sch (version 20250114) (generator "make_schematic") (generator_version "9.0") (uuid "%s") (paper "A3")\n(title_block (title "HW40ES 3D sync to Bluetooth bridge") (date "2026-12-30") (rev "4"))\n(lib_symbols\n%s)\n%s\n(sheet_instances (path "/" (page "1")))\n(embedded_fonts no))\n' % (
     ROOT, '\n'.join(v[0] for v in libs.values()), '\n'.join(body))
 open(os.path.join(OUT, 'bridge.kicad_sch'), 'w', encoding='utf-8', newline='\n').write(sch)
 print('parts', sum(p[0][0] != '#' for p in PARTS))
