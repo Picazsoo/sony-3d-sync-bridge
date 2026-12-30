@@ -4,7 +4,8 @@
 
 Measured by Woods & Helliwell on a Sony TV emitter with TDG-BR100 glasses
 ([2012 paper](https://cmst.curtin.edu.au/wp-content/uploads/sites/4/2016/05/2012-28-woods-helliwell-cross-compatibility_of_shutter_glasses.pdf),
-SPIE 8288, fig. 12). Not yet confirmed on the HW40ES.
+SPIE 8288, fig. 12), and recorded from a VPL-HW40ES on 2026-12-30, see [below](#measured-on-the-hw40es). No glasses have been driven
+with these codes by us yet.
 
 - 4-token protocol: left open, left close, right open, right close (the display sets the duty cycle).
 - Each token is 5 pulses of 20 µs: `H20 L20 H20 L20 H20 L<gap> H20 L20 H20` microseconds (3 pulses, the command gap, 2 pulses). Tokens can follow each other closely (MiSTer sends close+open pairs with ~100 µs between them).
@@ -12,13 +13,42 @@ SPIE 8288, fig. 12). Not yet confirmed on the HW40ES.
 
 | Gap (µs) | Token length (µs) | Command |
 |---|---|---|
-| 140 | 300 | open left |
-| 220 | 380 | close right |
-| 300 | 460 | open right |
-| 380 | 540 | close left |
+| 220 | 380 | open left |
+| 140 | 300 | close left |
+| 380 | 540 | open right |
+| 300 | 460 | close right |
 
-Token lengths match the paper's table (380, 300, 540, 460 µs). Gap table from
-`emitter/rp2040/main.py` in MiSTer-3D-Shutter-Glasses (untested on real glasses there).
+**This differs from upstream.** `emitter/rp2040/main.py` in MiSTer-3D-Shutter-Glasses (untested on real glasses there) has 140 = open left,
+220 = close right, 300 = open right, 380 = close left, and so did this page until 2026-12-30. Three things speak for the table above:
+
+- Recorded from the brightest to the darkest setting, the lens open times fall from 7.283 to 3.123 ms. With upstream's table they would
+  rise from 1.060 to 5.221 ms.
+- The paper names the four commands as left open, left closed, right open, right closed, and lists the token lengths as 380, 300, 540, 460 µs.
+  It does not say in words that the two lists have the same order.
+- The [3D SYNC port](hw40es-3d-sync-port.md#the-3d-sync-signal) is high for 7.274 ms, 9 µs from the open time at the brightest setting.
+
+Which codes belong to the left eye and which to the right is taken from the paper; the recordings cannot show it.
+
+### Measured on the HW40ES
+
+The menu's **3D Glasses Bri'ness** changes only how long each lens is open. 60 Hz content, one left+right pair every 16.683 ms, the right lens
+opens 8.344 ms after the left one, both eyes alike:
+
+| Recording | Setting | Lens open | Both closed between the eyes | Open, share of the brightest |
+|---|---|---|---|---|
+| 1 | max | 7.283 ms | 1.060 ms | 100 % |
+| 2 and 3 | 3 | 5.850 ms | 2.494 ms | 80 % |
+| 4 | 2 | 4.680 ms | 3.664 ms | 64 % |
+| 5 | 1 | 3.773 ms | 4.570 ms | 52 % |
+| 6 | min | 3.123 ms | 5.221 ms | 43 % |
+
+The names 3, 2 and 1 are assumed; the order is from the person who recorded it. Recordings 2 and 3 are the same setting. Within a recording the
+open time varies by a few µs. Longer closed times leave the last picture more time to fade, so a darker setting may show less ghosting; that has not
+been compared. Not recorded yet: 24p content.
+
+Recordings: [captures/2026-12-30-hw40es-ir](captures/2026-12-30-hw40es-ir), made and read with the
+[infrared grabber](../firmware/ir_capture_mpy). Same file format as the [SYNC recordings](hw40es-3d-sync-port.md#the-3d-sync-signal). In most of them the light
+was so strong that pulses 1 to 3 and 4 to 5 of a code ran together; the time between the two rising edges, gap + 100 µs, still tells which code it is.
 
 The HW40ES sync port runs at one cycle per 16.68 ms (59.94 Hz) with 60 Hz content, see
 [hw40es-3d-sync-port.md](hw40es-3d-sync-port.md). If the panel shows L L R R at 240 Hz, that is one

@@ -14,7 +14,18 @@ def pack(edges):
     return b''.join(struct.pack('<I', ((int(x) & 0x3FFFFFFF) << 1) | level) for x, level in edges)
 
 
-def signal(plan, period, n, stretch=0, jitter=1.5, lose=0.0, start=(1 << 30) - 500000):      # crosses the time wrap
+def merge(edges):
+    """What the board records when stretched pulses touch: only the outer edges of each group."""
+    out, on = [], 0
+    for x, level in sorted(edges):
+        on += 1 if level else -1
+        if (level and on == 1) or (not level and on == 0):
+            out.append((x, level))
+    return out
+
+
+def signal(plan, period, n, stretch=0, jitter=1.5, lose=0.0, start=(1 << 30) - 500000,      # crosses the time wrap
+           overlap=False):
     out = []
     for i in range(n):
         for off, name in plan:
@@ -23,7 +34,7 @@ def signal(plan, period, n, stretch=0, jitter=1.5, lose=0.0, start=(1 << 30) - 5
                 if random.random() >= lose:
                     out += [(x + random.uniform(-jitter, jitter), 1), (x + h + stretch + random.uniform(-jitter, jitter), 0)]
                 x += h + l
-    return pack(out)
+    return pack(merge(out) if overlap else out)
 
 
 def plan(open_us, shift=2500, half=8341.7):
@@ -44,9 +55,27 @@ for kw in ({}, {'stretch': 12, 'jitter': 3, 'lose': 0.01}):
 print(t.analyse(raw))
 
 # close and open sent back to back, 100 us apart
-r = t.measure(signal(((0, 'close R'), (480, 'open L'), (8341, 'close L'), (8981, 'open R')), 16683.5, 60))
+r = t.measure(signal(((0, 'close R'), (560, 'open L'), (8341, 'close L'), (8741, 'open R')), 16683.5, 60))
 assert r['share'] > 0.98
-near(r['L'], 7861), near(r['dark R-L'], 480)
+near(r['L'], 7781), near(r['dark R-L'], 560)
+
+# light so strong that pulses 1-3 and 4-5 run together, as close to the HW40ES
+for stretch in (30, 57, 100):
+    r = t.measure(signal(plan(7283), 16683.5, 60, stretch=stretch, overlap=True))
+    assert r['share'] > 0.98 and r['merged'] == len(r['codes']) > 230, (stretch, r['share'], r['merged'])
+    near(r['L'], 7283), near(r['R'], 7283), near(r['dark L-R'], 1058.7)
+
+# pulses 1-2 of a code missing: what is left has the rise distance of a merged code, but must not pass for one
+raw = pack([e for i in range(60) for k in (0, 240) for e in ((i * 8341 + k, 1), (i * 8341 + k + 25, 0))])
+assert not t.measure(raw)['codes']
+
+# recordings of the projector
+caps = os.path.join(t.HERE, '..', '..', 'docs', 'captures', '2026-12-30-hw40es-ir')
+for rec, us in enumerate((7283, 5850, 5850, 4680, 3773, 3123), 1):
+    for k in (1, 2, 3):
+        r = t.measure(open(os.path.join(caps, 'ir%03d_%02d.bin' % (rec, k)), 'rb').read())
+        near(r['L'], us), near(r['R'], us), near(r['L to R'], 8341.7)
+        assert r['share'] > 0.97, (rec, k, r['share'])
 
 # a code that is not in the table is reported, not forced into it
 raw = pack([e for i in range(60) for k in (0, 60, 120, 500) for e in ((i * 8341 + k, 1), (i * 8341 + k + 20, 0))])

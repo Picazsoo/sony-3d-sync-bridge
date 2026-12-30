@@ -1,0 +1,36 @@
+84950 ms: no pulses (rest 0.00 V, peak 0.00 V)
+90569 ms: no pulses (rest 0.00 V, peak 0.00 V)
+1020 ms: no pulses (rest 0.00 V, peak 0.00 V)
+1022 ms: no pulses (rest 0.00 V, peak 0.00 V)
+4412 ms: pulses, but too weak: move closer (rest 0.00 V, peak 0.30 V)
+7468 ms: recording 1
+8090 ms: saved ir001_01.bin, 4000 edges (rest 0.12 V, peak 3.30 V)
+15298 ms: saved ir001_02.bin, 4000 edges (rest 0.21 V, peak 3.30 V)
+22496 ms: saved ir001_03.bin, 4000 edges (rest 0.22 V, peak 3.30 V)
+24637 ms: finished recording 1
+3736 ms: recording 2
+4458 ms: saved ir002_01.bin, 4000 edges (rest 0.09 V, peak 3.30 V)
+9217 ms: saved ir002_02.bin, 4000 edges (rest 0.15 V, peak 3.30 V)
+13988 ms: saved ir002_03.bin, 4000 edges (rest 0.15 V, peak 3.30 V)
+16172 ms: finished recording 2
+2783 ms: recording 3
+3566 ms: saved ir003_01.bin, 4000 edges (rest 0.12 V, peak 3.30 V)
+8357 ms: saved ir003_02.bin, 4000 edges (rest 0.14 V, peak 3.30 V)
+13198 ms: saved ir003_03.bin, 4000 edges (rest 0.12 V, peak 3.30 V)
+15447 ms: finished recording 3
+5388 ms: recording 4
+6200 ms: saved ir004_01.bin, 4000 edges (rest 0.22 V, peak 3.30 V)
+13615 ms: saved ir004_02.bin, 4000 edges (rest 0.24 V, peak 3.30 V)
+21049 ms: saved ir004_03.bin, 4000 edges (rest 0.24 V, peak 3.30 V)
+23330 ms: finished recording 4
+5476 ms: recording 5
+6505 ms: saved ir005_01.bin, 4000 edges (rest 0.23 V, peak 3.30 V)
+14052 ms: saved ir005_02.bin, 4000 edges (rest 0.28 V, peak 3.30 V)
+21628 ms: saved ir005_03.bin, 4000 edges (rest 0.29 V, peak 3.30 V)
+24013 ms: finished recording 5
+5573 ms: recording 6
+6720 ms: saved ir006_01.bin, 4000 edges (rest 0.27 V, peak 3.30 V)
+14430 ms: saved ir006_02.bin, 4000 edges (rest 0.25 V, peak 3.30 V)
+22175 ms: saved ir006_03.bin, 4000 edges (rest 0.26 V, peak 3.30 V)
+25672 ms: finished recording 6
+1087 ms: no pulses (rest 0.00 V, peak 0.00 V)

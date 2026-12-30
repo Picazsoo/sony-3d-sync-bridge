@@ -21,16 +21,22 @@ from sync_tool import Board, analyse as analyse_sync, groups, unwrap          # 
 
 # Sony's codes: 5 pulses of 20 us, the pause between the 3rd and 4th tells which one it is (docs/protocols.md).
 # Only the times between rising edges are used: a photodiode stretches pulses, but every pulse alike.
-CODES = {140: 'open L', 220: 'close R', 300: 'open R', 380: 'close L'}
+CODES = {220: 'open L', 140: 'close L', 380: 'open R', 300: 'close R'}
 STEP = 40
 STEP_TOL = 9
 GAP_TOL = 35
+# Light so strong that the photodiode stays on between pulses turns a code into two long ones: pulses 1-3 and 4-5.
+MERGED = (90, 55)       # shortest widths of those two
 
 
 def decode(edges):
-    """-> (codes [(time, name)], other bursts [[rise times]])"""
-    rises = [t for t, level in edges if level == 1]
-    codes, rest, i = [], [], 0
+    """-> (codes [(time, name)], other bursts [[rise times]], pulses that belong to codes, codes with merged pulses)"""
+    rises, width = [], []
+    for k, (t, level) in enumerate(edges):
+        if level == 1:
+            rises.append(t)
+            width.append(edges[k + 1][0] - t if k + 1 < len(edges) else 0)
+    codes, rest, i, used, merged = [], [], 0, 0, 0
     while i < len(rises):
         d = [b - a for a, b in zip(rises[i:i + 5], rises[i + 1:i + 5])]
         if len(d) == 4 and all(abs(d[k] - STEP) <= STEP_TOL for k in (0, 1, 3)):
@@ -39,6 +45,16 @@ def decode(edges):
             if abs(best - gap) <= GAP_TOL:
                 codes.append((rises[i], CODES[best]))
                 i += 5
+                used += 5
+                continue
+        if d and width[i] >= MERGED[0] and width[i + 1] >= MERGED[1]:
+            gap = d[0] - 100
+            best = min(CODES, key=lambda g: abs(g - gap))
+            if abs(best - gap) <= GAP_TOL:
+                codes.append((rises[i], CODES[best]))
+                i += 2
+                used += 2
+                merged += 1
                 continue
         rest.append(rises[i])
         i += 1
@@ -48,7 +64,7 @@ def decode(edges):
             bursts[-1].append(t)
         else:
             bursts.append([t])
-    return codes, bursts
+    return codes, bursts, used, merged
 
 
 def period(ts):
@@ -94,9 +110,10 @@ def delay(codes, first, second, p):
 
 def measure(raw):
     edges = unwrap(raw)[1:]          # the board stamps the very first edge late
-    codes, bursts = decode(edges)
+    codes, bursts, used, merged = decode(edges)
     pulses = sum(level for _, level in edges)
-    r = {'edges': edges, 'codes': codes, 'bursts': bursts, 'pulses': pulses, 'share': 5 * len(codes) / max(1, pulses)}
+    r = {'edges': edges, 'codes': codes, 'bursts': bursts, 'pulses': pulses, 'share': used / max(1, pulses),
+         'merged': merged}
     names = {n for _, n in codes}
     if names == set(CODES.values()):
         r['period'] = p = period([t for t, n in codes if n == 'open L'])
@@ -122,6 +139,8 @@ def analyse(raw):
     out = ['  %d pulses in %.2f s, pulse width: %s' % (r['pulses'], (e[-1][0] - e[0][0]) / 1e6, ', '.join(
         '%.0f us x%d' % g[:2] for g in groups(highs)[:4]))]
     out.append('  %d Sony codes, %.0f %% of all pulses belong to one' % (len(r['codes']), 100 * r['share']))
+    if r['merged']:
+        out.append('  %d of them with pulses run together: the light is very strong, which does no harm' % r['merged'])
     for name in sorted({n for _, n in r['codes']}):
         ts = [t for t, n in r['codes'] if n == name]
         p = period(ts)
@@ -170,7 +189,7 @@ def compare(folder, labels=()):
 
 
 # Known codes for the self-test: left open 0-5 ms, right open 8.341-13.341 ms, 16.683 ms in all
-TEST = ((0, 140), (5000, 380), (8341, 300), (13341, 220))
+TEST = ((0, 220), (5000, 140), (8341, 380), (13341, 300))
 TEST_PERIOD = 16683
 
 

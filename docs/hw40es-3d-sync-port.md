@@ -70,6 +70,10 @@ The lens times are what our bridge uses, not something the projector sends.
 High and low are the most common single values, the period is the long-term average. The multimeter readings fit a high
 level of 3.3 V, so the waveform and the voltages agree.
 
+**Probably the lens open time:** at the brightest 3D Glasses Bri'ness setting the projector's own infrared keeps each lens open for
+[7.283 ms](protocols.md#measured-on-the-hw40es), within 9 us of the 7.274 ms the port is high on Standard. The port was measured at that setting too, so
+its high time may well be the open time. It has not been measured at other settings.
+
 **Rate follows the content:**
 
 | Content | Pairs per second | Period | Pictures per second, both eyes |

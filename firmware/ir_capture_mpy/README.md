@@ -1,8 +1,8 @@
 # Infrared grabber
 
 Records the infrared signal that a Sony projector sends to its 3D glasses, with an ESP32 and a photodiode, and works out when each lens
-opens and closes. It only listens: nothing is connected to the projector. **The self-test passes on an ESP32 (2026-12-30); not used on
-a projector yet.**
+opens and closes. It only listens: nothing is connected to the projector. **Used on a VPL-HW40ES on
+2026-12-30**, see [the results](../../docs/protocols.md#measured-on-the-hw40es).
 
 ## Wiring
 
