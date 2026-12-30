@@ -3,8 +3,8 @@
 The simplest way to solder the bridge: one ESP32 board, two resistors and a cut network cable on a 5 × 7 cm perfboard. The circuit is the
 one in the [build guide](build-guide.md#3-wiring), which works on the VPL-HW40ES. **This layout itself has not been built yet.**
 
-A [photodiode](build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next-to-it) can be added, now or later: one more resistor, two wires and a
-screw terminal. **It has not been tested on hardware yet**, so try it on a breadboard first. Without it, leave those parts out; the firmware is the same.
+A [photodiode](build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next-to-it) can be added, now or later: one more resistor, a short wire and a
+2-pin connector. **It has not been tested on hardware yet**, so try it on a breadboard first. Without it, leave those parts out; the firmware is the same.
 
 ## Circuit
 
@@ -22,10 +22,10 @@ screw terminal. **It has not been tested on hardware yet**, so try it on a bread
 | R1 | **220 Ω**, ¼ W (not tried yet, but should be fine), or the tested 200 Ω |
 | R2 | **1 kΩ**, ¼ W |
 | Network cable | any with all 8 wires. Cut one plug off |
-| Pin strips | two, 10 pins each. They usually come with the ESP32 |
+| Pin strips | two, 10 pins each. They usually come with the ESP32. A third one with the photodiode |
 | *Photodiode:* R3 | **10 kΩ**, ¼ W |
-| *Photodiode:* BPW34 | with a two-wire lead, up to about 2 m |
-| *Photodiode:* screw terminal | 2 poles, 5.08 mm. Or solder the lead straight into L20 and N20 and tie it to the network cable |
+| *Photodiode:* D1 | BPW34 on a twisted pair, up to about 2 m, such as one pair from a network cable |
+| *Photodiode:* J1 | 2-pin connector, 2.54 mm. Or solder the lead straight in. Space next to the ESP32 is tight, so an angled one that points off the board fits best |
 | Small parts | zip tie, heat-shrink tube or tape, USB cable and charger |
 
 Other original-ESP32 boards work with the same wiring, but their pins are in other places, so these hole numbers do not apply.
@@ -36,7 +36,7 @@ Other original-ESP32 boards work with the same wiring, but their pins are in oth
 
 ## Solder side
 
-Flipped left to right, so the column numbers run backwards. Thick silver lines are the pads to join.
+Flipped left to right, so the column numbers run backwards. Thick silver lines are the pads to join. The red line is an **insulated** wire.
 
 ![Solder side of the perfboard, mirrored](images/perfboard-solder-side.png)
 
@@ -66,28 +66,21 @@ Find each wire with a multimeter from the plug's contacts. Colours differ betwee
 
 ### With the photodiode
 
-Do this before fitting the ESP32 (step 7), or with it unplugged from USB.
-
-1. Fit R3 in H1 and L1, next to the ESP32's edge. Join H1 to H2 and L1 to L2.
-2. Fit the screw terminal in L20 and N20, its openings towards the board's edge.
-3. On the solder side, run two **insulated** wires: L2 to L20, and O3 to N20. They cross other pads and must not touch them.
-4. O3 is the ESP32's 3V3, in the **second** row from the left edge. Besides the two outer strips, that hole needs one pin: snap a single one off a strip.
-5. Lead: BPW34 anode to L20, cathode to N20. Insulate both of its legs, and mark the anode wire.
-
-The labels printed on your ESP32 board decide: next to L2 it must say `IO33`, at O3 `3V3` and at H2 `GND`.
+1. Before the ESP32: fit R3 in H1 and L1, and J1 in N1 and O1. Join L1, M1 and N1. Keep N1 and O1 apart.
+2. With the ESP32: also fit its left **inner** row, in column 3. Its 3V3 pin is O3.
+3. Join H1 to H2 and L1 to L2. Add the insulated wire from O3 to O1. It passes over O2 and must not touch it.
+4. Lead: **O1 (3V3)** to the BPW34's cathode, **N1** to its anode. Insulate both legs. If the two are swapped, nothing breaks, it just does not work.
 
 ## Check
 
 1. **Unplugged, ESP32 not fitted.** Plug pin 3 to pin 7: about 220 Ω. Plug pin 4 to I14: about 1 kΩ. Pin 4 to pin 7: open. Pins 1 and 2:
-   open to every pad on the board.
+   open to every pad on the board. With the photodiode part: H1 to N1 about 10 kΩ, and N1 to O1 open while nothing is on J1.
 2. **Plugged into the projector, 3D playing.** Black probe on H14, DC volts. F19: about 0.5 to 0.6 V. I14: about 1.4 V, never above 3.3 V.
    If anything differs, stop.
-
-   With the photodiode, before the ESP32 is fitted and with the lead loose: H2 to L20 about 10 kΩ, O3 to N20 beeps, L20 to N20 open, N20 to H2 open.
-   Then connect the lead and use the diode test: about 0.6 V or less with red on L20 and black on N20, and in the shade nothing the other way round.
 3. **Unplugged again, ESP32 fitted.** H14 to I14 must not beep. Then plug in the cable, connect USB and [start 3D](build-guide.md#5-use-it).
 
-With the photodiode and the ESP32 fitted, N20 to H14 must not beep either: that would short out the 3.3 V.
+With the photodiode part and the ESP32 fitted, O1 must not beep to H1 or N1. Then with USB only, O1 to H1 is 3.3 V. If not, the pins of your ESP32 board are in
+another order than drawn: its labels must say `IO33` at L2, `3V3` at O3 and `GND` at H2.
 
 If the depth looks inside out, touch IO4 (hole M13) to GND once.
 

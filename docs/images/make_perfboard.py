@@ -16,9 +16,9 @@ PINS = {2: 'GND NC SVN IO35 IO33 IO34 IO14 NC SD2 CMD', 3: 'RST SVP IO26 IO18 IO
         12: 'TXD RXD IO22 IO21 IO17 IO16 GND VCC IO15 SD0', 13: 'GND IO27 IO25 IO32 IO12 IO4 IO0 IO2 SD1 CLK'}
 ESP = {'HIJKLMNOPQ'[i] + str(c): n for c, names in PINS.items() for i, n in enumerate(names.split())}
 RESISTORS = {'R1': ('F14', 'F18', '220 Ω', 'rrn'), 'R2': ('I14', 'I18', '1 kΩ', 'nkr'), 'R3': ('H1', 'L1', '10 kΩ', 'nko')}
-JOINTS = ['F14 G14 H14 H13', 'G14 G15', 'H14 H15', 'I13 I14', 'F18 F19', 'I18 I19', 'H1 H2', 'L1 L2']
-WIRES = [('L2', 'L20', '#ffd84d'), ('O3', 'N20', '#ff8a80')]          # insulated, solder side
-OUTSIDE = {'F19': 'plug 3', 'I19': 'plug 4', 'G15': 'plug 7', 'H15': 'plug 8', 'L20': 'anode', 'N20': 'cathode'}
+JOINTS = ['F14 G14 H14 H13', 'G14 G15', 'H14 H15', 'I13 I14', 'F18 F19', 'I18 I19', 'H1 H2', 'L2 L1 M1 N1']
+WIRES = [('O3', 'O1', '#e0261a')]                        # insulated, solder side
+OUTSIDE = {'F19': 'plug 3', 'I19': 'plug 4', 'G15': 'plug 7', 'H15': 'plug 8', 'N1': 'anode', 'O1': 'cathode'}
 NETS = [{'plug 3', 'R1b'}, {'plug 4', 'R2b'}, {'plug 7', 'plug 8', 'GND', 'R1a', 'R3a'}, {'IO27', 'R2a'}, {'IO33', 'R3b', 'anode'}, {'3V3', 'cathode'}]
 
 
@@ -95,7 +95,7 @@ def parts():
     used = {'H2', 'H13', 'I13', 'L2', 'O3'}
     for h, n in ESP.items():
         c = int(h[1:])
-        if c in (3, 12) and h not in used:
+        if c == 12:
             continue
         x, y = at(h)
         hot = h in used
@@ -104,9 +104,10 @@ def parts():
             if h == 'O3':
                 o.append(text(x + 18, y + 9, n, 24, '#ffd84d', 'start'))
             elif c == 2:
-                o.append(text(x + 18, y + 9, n, 24, '#ffd84d', 'start', back='#161a21'))
+                o.append(text(x + 63, y + 9, n, 22, '#ffd84d', 'start'))
             else:
                 o.append(text(x - 18, y + 9, n, 24, '#ffd84d' if hot else '#c9ced8', 'end'))
+    o += [line([at(h), (at(h)[0] + 58, at(h)[1])], '#ffd84d', 5) for h in ('H2', 'L2')]
     for h, end, colour in (('F19', 372, '#1e9e55'), ('G15', 388, '#8a5a33'), ('H15', 402, '#5a3318'), ('I19', 418, '#1f55e0')):
         x, y = at(h)
         d = f'M{x} {y}H{max(x + 40, 960)}C1000 {y} 1000 {end} 1050 {end}'
@@ -118,16 +119,13 @@ def parts():
     o += [text(778, 278, 'R1 220 Ω', back=green), text(925, 278, 'pin 3', back=green), text(778, 516, 'R2 1 kΩ', back=green), text(925, 516, 'pin 4', back=green),
           text(1100, 516, 'zip tie', back=green)]
     o += [text(80, 391, 'R3', 25, back=green)]
-    # terminal and photodiode lead
-    (xa, ya), (xk, yk) = at('L20'), at('N20')
-    for y, colour in ((ya, '#ffd84d'), (yk, '#ff8a80')):
-        o.append(line([(xa, y), (1280, y)], '#fff', 13) + line([(xa, y), (1280, y)], colour, 8))
-    o.append(f'<rect x="{xa - 38}" y="{ya - 46}" width="86" height="{yk - ya + 92}" rx="6" fill="#2f6fb5"/>')
-    o += [f'<circle cx="{xa}" cy="{y}" r="17" fill="#d5dae2"/><rect x="{xa - 14}" y="{y - 2.5}" width="28" height="5" fill="#555"/>' for y in (ya, yk)]
-    o += [text(xa - 50, ya + 9, 'anode, IO33', 25, '#ffd84d', 'end', green), text(xa - 50, yk + 9, 'cathode, 3V3', 25, '#ffb3ab', 'end', green),
-          text(1118, ya + 55, 'to BPW34', 25, back=green)]
+    # connector and photodiode lead
+    (xa, ya), (xk, yk) = at('N1'), at('O1')
+    o.append(f'<rect x="{xa - 19}" y="{ya - 22}" width="38" height="{yk - ya + 44}" rx="6" fill="#f4f1e4" stroke="#111" stroke-width="3"/>')
+    o += [f'<circle cx="{xa}" cy="{y}" r="9" fill="{c}" stroke="#111" stroke-width="2"/>' for y, c in ((ya, '#ffd84d'), (yk, '#ff8a80'))]
+    o += [text(76, 790, 'J1', 25, back=green)]
     o += [text(916, 790, 'Wires 1, 2, 5 and 6 are insulated', 26, '#ffd3cc', back=green), text(916, 828, 'one by one and go nowhere', 26, '#ffd3cc', back=green),
-          text(916, 884, 'R3 and terminal: photodiode only', 26, back=green)]
+          text(916, 884, 'R3 and J1: photodiode, optional', 26, back=green)]
     return svg(o, 1280, 970)
 
 
@@ -135,11 +133,11 @@ def solder():
     at, green, o = board(True)
     for h in ESP:
         c = int(h[1:])
-        if c in (2, 13) or h == 'O3':
+        if c != 12:
             o.append(f'<circle cx="{at(h)[0]}" cy="{at(h)[1]}" r="13" fill="#c3c8d3"/>')
     for a, b, colour in WIRES:
         p, q = at(a), at(b)
-        way = [p, q] if a[0] == b[0] else [p, (p[0] - 46, p[1] - 23), (q[0] + 46, p[1] - 23), q]
+        way = [p, (p[0] + 25, p[1] + 34), (q[0] - 25, p[1] + 34), q]          # around the pad in between
         o.append(line(way, '#111', 13) + line(way, colour, 8))
     for j in JOINTS:
         o.append(line([at(h) for h in j.split()], '#eef2f6', 20))
@@ -148,9 +146,8 @@ def solder():
     o += [f'<circle cx="{at(h)[0]}" cy="{at(h)[1]}" r="16" fill="#fff"/>' for h in ('F23', 'I23')]
     o += [text(134, 404, 'zip tie', back=green), text(318, 275, 'F19: pin 3', back=green), text(318, 519, 'I19: pin 4', back=green), text(525, 275, 'ground', back=green),
           text(622, 427, 'ESP32 GND, H13', 26, '#ffd84d', 'start', green), text(622, 473, 'ESP32 IO27, I13', 26, '#ffd84d', 'start', green),
-          text(1050, 372, 'GND, H2', 26, '#ffd84d', back=green), text(1040, 562, 'IO33, L2', 26, '#ffd84d', back=green), text(1020, 787, '3V3, O3', 26, '#ffb3ab', back=green),
-          text(180, 562, 'L20: anode', 26, '#ffd84d', back=green), text(180, 745, 'N20: cathode', 26, '#ffb3ab', back=green),
-          text(790, 655, 'two insulated wires', 26, back=green), text(617, 128, 'R3 (H1, L1), the yellow and the red wire: only for the photodiode', 25, back=green),
+          text(1022, 427, 'GND, H2', 26, '#ffd84d', 'end', green), text(1022, 611, 'IO33, L2', 26, '#ffd84d', 'end', green), text(1022, 749, '3V3, O3', 26, '#ffb3ab', 'end', green),
+          text(830, 795, 'insulated wire O3 to O1', 26, back=green), text(617, 128, 'Joints in column 1 and the red wire: only for the photodiode', 25, back=green),
           text(617, 174, 'Keep a gap between rows H and I at columns 13 to 15', 25, back=green)]
     return svg(o, 1280, 940)
 
