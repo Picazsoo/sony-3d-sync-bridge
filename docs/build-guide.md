@@ -210,8 +210,7 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 - The final left/right order at the projector. If the depth is inside out, touch GPIO4 to GND once
 - A whole film, to see that the picture stays steady (30 minutes watched, one hour simulated)
 - Two pairs at the same moment, and the Sony TDG-BT500A
-- The port's waveform with film content, so how long the signal is high then. The bridge measured its rate, 47.95 Hz, but the
-  recordings are from a 60 Hz side-by-side picture
+- The port's waveform with film content below the brightest Bri'ness setting. At max it was recorded: 9.10 ms high
 - The Wi-Fi tuning page
 
 ## Sony infrared glasses
