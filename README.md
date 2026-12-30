@@ -10,6 +10,7 @@ HW40ES 3D SYNC port (RJ45, pin 4)  ──►  ESP32  ──►  Bluetooth 3D bro
 ```
 
 **It works:** 3D Blu-rays play with Samsung SSG-5100GB glasses. They sync quickly and stay in step across restarts.
+The projector's own **3D Glasses Bri'ness** menu sets how long the lenses open, as it does for infrared glasses.
 
 **To build one, follow the [build guide](docs/build-guide.md):** two resistors, a network cable and an ESP32 board.
 The [perfboard page](docs/perfboard.md) shows a simple soldered version hole by hole.
@@ -66,7 +67,8 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 | Part | State |
 |---|---|
 | Bluetooth glasses with a 3D Blu-ray | works. Tested with two pairs of SSG-5100GB on one D1 mini style ESP32 board (ESP32-D0WD-V3) |
-| Projector sync port | pinout, voltages and waveform measured on one HW40ES |
+| Following the projector's 3D Glasses Bri'ness menu | tried on the HW40ES on 2026-12-30 and reported to work perfectly with no timing adjustment. `follow off` gives the earlier fixed 5 ms |
+| Projector sync port | pinout, voltages and waveform measured on one HW40ES, at all five Bri'ness settings with 60 Hz content |
 | Left/right order | was inside out every time, so the default was exchanged. The new default has not been looked at on the projector yet; one touch of a wire swaps it |
 | Watchdog that restarts a hung board | compiles, not tried on a board yet |
 | Two pairs at the same moment, a whole film, other glasses, other projectors | not confirmed |
@@ -101,7 +103,7 @@ From it come:
   rewritten in C++ from its `emitter/bt3dd.py`
 - the ESP32 set-up for direct controller access, including the pinned platform version, from its `esp32/hci_bridge`
 - the limits of the glasses and of the ESP32 controller that the firmware works around, from its `docs/PROTOCOL_NOTES.md`
-- the Sony infrared code table in `docs/protocols.md`, from its `emitter/rp2040`
+- the first Sony infrared code table, from its `emitter/rp2040`. Recordings here showed that open and close are the other way round, see `docs/protocols.md`
 - `bt3dd.py` itself, which the scripts in `tools/glasses_test/` load from a copy you download. It is not included here
 
 New here are the measurements of the HW40ES port, the lock to the projector's signal, the bridge running on the ESP32 alone, the

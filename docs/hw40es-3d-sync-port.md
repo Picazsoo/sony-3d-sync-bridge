@@ -60,7 +60,7 @@ sync output. Recorded on 2026-12-25 with an ESP32, 60 Hz content.
                          10.84    15.84
 ```
 
-The lens times are what our bridge uses, not something the projector sends.
+The lens times are the bridge's fixed timing (`follow off`). By default it now takes them from the signal, see below.
 
 | Setting | High | Low | Period | Pairs per second | 3.3 V x high share | Multimeter |
 |---|---|---|---|---|---|---|
@@ -127,8 +127,8 @@ period is in ESP32 crystal time.
   receiver must expect the signal to stop and to come back at any point of the cycle.
 
 **To use it in another project:** pull DET low through about 200 Ω, read pin 4 through 1 kΩ, trigger on rising edges only,
-fit a line through the last few hundred, open the left lens 2.5 ms after the fitted edge and the right lens half a period
-after that, 5 ms each. Not known: the exact limits of each eye's picture.
+fit a line through the last few hundred, open the left lens 1.36 ms after the fitted edge and the right lens half a period
+after that, each for the high time plus 10 us. Move the fitted line when several edges in a row are off by the same amount: that is a menu change. Not known: the exact limits of each eye's picture.
 
 Raw recordings are in [captures/2026-12-25-hw40es](captures/2026-12-25-hw40es): 002 and 003 are Standard, 004 is
 Option. 003_03 contains the switch. The content was a Google TV home screen shown as side-by-side 3D. Each file is a row

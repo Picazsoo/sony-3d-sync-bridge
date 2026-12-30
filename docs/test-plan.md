@@ -59,7 +59,8 @@ What Sony IR tokens would have looked like: bursts of 5 × 20 µs pulses, gaps o
 ## 4. Bridge firmware
 
 `firmware/bridge`: locks to the rising edge on GPIO27 and broadcasts the shutter beacon. Same wiring as step 3.
-Defaults: one lens opens 2.5 ms after the rising edge, the other half a cycle later, each open for 5 ms.
+Since 2026-12-30 the lens open time follows the projector's 3D Glasses Bri'ness menu, see the last result below. With `follow off`: one lens
+opens 2.5 ms after the rising edge, the other half a cycle later, each open for 5 ms. The results of 2026-12-26 are with that fixed timing.
 
 **Result (2026-12-26):** works with a 3D Blu-ray and the SSG-5100GB. The first try had the left lens first and the eyes
 were flipped; wearing the glasses back to front gave a perfect picture.
@@ -81,11 +82,14 @@ Desk results with the slots, SSG-5100GB, "left eye sees the LED, right eye does 
 same after several restarts, and the glasses synced quickly after each. So the phase is stable and the left eye comes
 first; the default is now `swap 0` and it is saved on our board. Not looked at on the projector since. A board that has a swap setting saved keeps it: use GPIO4 or `swap` once.
 
+**Following the Bri'ness menu, 2026-12-30:** the firmware with `follow on` was tried on the HW40ES and reported to work perfectly, with no timing
+adjustment. Which glasses, settings and content were used is not recorded.
+
 1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.
 2. Depth inside out: touch GPIO4 to GND once (swaps the eyes).
 3. Double image: hold GPIO25 (later) or GPIO32 (earlier) to GND, 0.25 ms per step.
 
-The settings are saved. Over serial (115200): `shift`, `width`, `swap`, `status`, `sim` (built-in 60 Hz test signal),
+The settings are saved. Over serial (115200): `follow on|off`, `shift`, `width`, `swap`, `status`, `sim` (built-in 60 Hz test signal),
 and `wifi on` for a tuning page (not tried with glasses yet).
 
 Build commands are in the [build guide](build-guide.md#4-program-the-esp32).
