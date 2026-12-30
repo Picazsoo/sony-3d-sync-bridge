@@ -215,16 +215,26 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 
 ## Sony infrared glasses
 
-The built-in infrared stops while the bridge is plugged in, so for infrared glasses the bridge would have to send Sony's coded pulses
-itself. The firmware does that on GPIO26, at the same time as Bluetooth. **It has not been tried on a board or with glasses yet**, only on a PC,
-where its codes match recordings of the projector's own infrared to within 3 us at every Bri'ness setting. The codes are in [protocols.md](protocols.md).
+The built-in infrared stops while the bridge is plugged in, so for infrared glasses the bridge sends Sony's coded pulses itself, on GPIO26, at the
+same time as Bluetooth. **It worked at the projector on 2026-12-30**, but the range with two SFH4550 was too short. On a PC the codes match recordings of the
+projector's own infrared to within 3 us at every Bri'ness setting. The codes are in [protocols.md](protocols.md).
 
 - High means LEDs on. The pin cannot drive infrared LEDs itself: use a transistor, with a 10 kΩ resistor from its base to GND, because the pin floats
-  for a moment while the ESP32 starts.
+  for a moment while the ESP32 starts. Circuit: GPIO26, 470 Ω, base of a BC337-40; emitter to GND; 5 V, two LEDs in series, 22 Ω, collector. Further
+  pairs of LEDs go next to the first, each with its own 22 Ω. More than one pair has not been tried yet.
+- **Check every LED with the multimeter's diode test before fitting it.** The leg lengths differ between types: it shows a voltage, above 1 V, when the red
+  probe is on plus. Measured on ours:
+
+  | LED | Plus (anode, towards 5 V) | Beam |
+  |---|---|---|
+  | Osram SFH4550 | **short** leg | narrow, ±3°: aim it at the glasses |
+  | Vishay TSHG6400 | **long** leg | wide, ±22° to ±27° depending on the datasheet's edition |
+
 - It follows the Bri'ness menu and `swap` like Bluetooth does. Without a lock nothing is sent, and it stops half a second after the signal ends.
 - `ir on`, `ir off`; `ir shift 13` moves only the infrared, in µs, negative = earlier. The default, 13, is
   [measured](hw40es-3d-sync-port.md#the-edges-are-the-lens-times): the projector's own infrared opens the first lens 12 to 15 µs after the sync's rising edge.
-- `ir test` sends the codes at 59.94 Hz without a projector, until `ir on` or `ir off`. `status` shows whether infrared is being sent.
+- `lamp` tests both kinds of glasses without a projector: the blue LED is lit only while the left lens is open. `real` ends it.
+- `ir test` sends only the infrared codes, at 59.94 Hz, until `ir on` or `ir off`. Bluetooth glasses get no timing from it. `status` shows whether infrared is being sent.
 
 The
 [factory-made board](../hardware/bridge-pcb) has an infrared sender and receiver and has not been built. Buying more Bluetooth glasses
