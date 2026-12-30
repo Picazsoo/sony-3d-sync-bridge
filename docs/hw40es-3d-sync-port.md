@@ -82,10 +82,26 @@ the projector's [own infrared](protocols.md#measured-on-the-hw40es) keeps each l
 | min | 3.113 ms | 3.123 ms | 0.010 ms |
 
 The names 3, 2 and 1 are assumed. Within a recording of 1000 cycles the high time stays within 0.006 ms of its usual value, and the period is the same at
-every setting. **Not known yet:** whether the rising or the falling edge moves when the setting changes, because each setting was a separate recording. The
-port and the infrared were not recorded at the same moment either, so where the lens window lies relative to the edges is not measured.
+every setting.
 
-Raw recordings: [captures/2026-12-30-hw40es-sync-levels](captures/2026-12-30-hw40es-sync-levels), 003 to 007 are max to min.
+**Both edges move when the setting changes**, each time within a single cycle and with no pulse missing. One recording went through all the settings from max
+to min; edge positions are relative to the rising edge at max:
+
+| Bri'ness | Rising edge | Falling edge | Middle |
+|---|---|---|---|
+| max | 0 | 7.273 ms | 3.637 ms |
+| 3 | 1.302 ms | 7.142 ms | 4.222 ms |
+| 2 | 1.171 ms | 5.840 ms | 3.506 ms |
+| 1 | 1.690 ms | 5.453 ms | 3.571 ms |
+| min | 1.690 ms | 4.802 ms | 3.246 ms |
+
+So neither edge stays put, nor does the middle, but every window lies within the brightest one. A receiver has to follow the rising edge when it jumps
+and take the open time from the high time. In the change from max to 3 the falling edge moved first, by one cycle.
+
+The port and the infrared were not recorded at the same moment, so where the lens window lies relative to the edges is not measured. Not recorded yet: the
+high time with 24p content.
+
+Raw recordings: [captures/2026-12-30-hw40es-sync-levels](captures/2026-12-30-hw40es-sync-levels), 003 to 007 are max to min, 010 goes through all of them.
 
 **Rate follows the content:**
 

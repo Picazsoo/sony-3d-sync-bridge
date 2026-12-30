@@ -14,3 +14,9 @@
 19025 ms: saved cap007_01.bin, 2000 edges
 979 ms: start of recording 8
 1807 ms: no signal, pin is low
+34891 ms: start of recording 9
+35801 ms: no signal, pin is low
+1044 ms: start of recording 10
+19423 ms: saved cap010_01.bin, 2000 edges
+1100 ms: start of recording 11
+2057 ms: no signal, pin is low
