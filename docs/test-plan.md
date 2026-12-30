@@ -88,6 +88,15 @@ adjustment, with about 30 minutes of a 3D Blu-ray. Samsung SSG-5100GB and Sony T
 noticeable crosstalk even at max. All by eye. Compared by eye with standard infrared glasses on the
 projector's own emitter, with the bridge unplugged, the picture looked identical; nothing was measured.
 
+**The projector's own infrared as the source, 2026-12-30:** a BPW34 on GPIO33 at the projector's infrared window, network cable out. 3D worked on both
+pairs, Bluetooth and infrared, at the same time. By eye; nothing was measured, and the change between cable and photodiode was not tried.
+
+- On a PC: played through the recordings of the projector's infrared, the timing is within 2.2 us of the cable's, for 60 Hz and film at the brightest
+  Bri'ness setting. The lens open time agrees at all five settings at 60 Hz.
+- On the ESP32: `ir loop` feeds the bridge's own codes back in. All were read, 3 to 4 us late.
+- A TV remote at the photodiode first restarted the ESP32: its long bursts filled the receiver's memory, and the error interrupt came without end.
+  After the fix 466 flashes with 9858 pulses were counted without a restart. `light self` repeats that test without a remote.
+
 1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.
 2. Depth inside out: touch GPIO4 to GND once (swaps the eyes).
 3. Double image: hold GPIO25 (later) or GPIO32 (earlier) to GND, 0.25 ms per step.

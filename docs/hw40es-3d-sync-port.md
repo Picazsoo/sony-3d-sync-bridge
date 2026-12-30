@@ -161,7 +161,7 @@ Both send a plain square wave with slightly different edge positions, see [the s
 
 The 12 V supply is current-sensed, so power the ESP32 from USB, not from pins 1/2, at least at first.
 
-Wire colours for T568B and T568A cables are in the [build guide](build-guide.md#what-goes-where). Our own cable followed neither, so go by pin number.
+Wire colours for T568B and T568A cables are in the [build guide](build-guide.md#what-goes-where). Go by pin number.
 
 ## Compared with the VPL-HW30ES
 

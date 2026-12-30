@@ -1,18 +1,32 @@
 # Sony 3D sync bridge
 
 A cheap ESP32 board that lets **Bluetooth 3D glasses** work with the **Sony VPL-HW40ES** projector, which on its own only
-drives infrared ones. It plugs into the projector's 3D SYNC port. The projector is not modified.
+drives infrared ones. It takes the timing from the projector's 3D SYNC port, or through a photodiode from the projector's own infrared. The projector is not modified.
 
 Only the HW40ES is tested, but several other Sony projectors have the same kind of port: see [which projectors](#which-projectors).
 
 ```
-HW40ES 3D SYNC port (RJ45, pin 4)  ──►  ESP32  ──►  Bluetooth 3D broadcast  ──►  any number of glasses
+HW40ES 3D SYNC port (RJ45, pin 4)  ──┐
+                                     ├──►  ESP32  ──►  Bluetooth 3D broadcast  ──►  any number of glasses
+HW40ES infrared  ──►  photodiode  ───┘
+      └──►  infrared glasses, at the same time (only without the cable)
 ```
 
 **It works:** 3D Blu-rays play with Samsung SSG-5100GB and Sony TDG-BT400A glasses. They sync quickly and stay in step across restarts.
 The projector's own **3D Glasses Bri'ness** menu sets how long the lenses open, as it does for infrared glasses.
 
-**To build one, follow the [build guide](docs/build-guide.md):** two resistors, a network cable and an ESP32 board.
+**Infrared and Bluetooth glasses together:** with the photodiode instead of the cable, the projector keeps its own infrared on, and both kinds showed 3D
+at the same time on 2026-12-30. It takes one photodiode and one resistor, see
+[the optional part of the build guide](docs/build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next-to-it).
+
+**To build one, follow the [build guide](docs/build-guide.md).** There are three builds with the same firmware and no settings to change:
+
+| Build | Parts besides the ESP32 board | Works with |
+|---|---|---|
+| **Cable only**, the main one | network cable, 1 kΩ and 200 Ω resistors | Bluetooth glasses |
+| Photodiode only | BPW34 photodiode, 10 kΩ resistor, two wires | Bluetooth and infrared glasses together |
+| Both | all of the above | cable plugged in: Bluetooth. Unplugged: both kinds. The bridge changes over by itself |
+
 The [perfboard page](docs/perfboard.md) shows a simple soldered version hole by hole.
 
 > [!WARNING]
@@ -74,7 +88,11 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 | Two pairs at the same moment, a whole film, other glasses, other projectors | not confirmed |
 | Wi-Fi tuning page | written, not tried |
 | [Factory-made board](hardware/bridge-pcb) | designed, **not built or tested** |
-| Infrared output for Sony's own glasses, together with Bluetooth | worked at the projector on 2026-12-30, with a breadboard circuit. Range with two LEDs is too short so far |
+| Photodiode at the projector's infrared window, no cable | works. Tried on the HW40ES on 2026-12-30: 3D on both pairs, Bluetooth and infrared, at the same time |
+| Changing between cable and photodiode during a film, a remote control used during a film | tested on a PC only |
+| Cable with the newest firmware, the one with the photodiode input | tested on a PC only; the cable results above are from the version before |
+| Long photodiode leads | not measured. Up to about 2 m is a guess |
+| Infrared output for Sony's own glasses, together with Bluetooth | worked at the projector on 2026-12-30, with a breadboard circuit. The range was too short, about 2 m with six LEDs. The photodiode makes it unnecessary |
 
 ## What is where
 

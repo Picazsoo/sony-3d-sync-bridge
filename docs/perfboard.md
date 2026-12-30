@@ -4,7 +4,7 @@ The simplest way to solder the bridge: one ESP32 board, two resistors and a cut 
 one in the [build guide](build-guide.md#3-wiring), which works on the VPL-HW40ES. **This layout itself has not been built yet.**
 
 A [photodiode](build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next-to-it) can be added, now or later: one more resistor, a short wire and a
-2-pin connector. **It has not been tested on hardware yet**, so try it on a breadboard first. Without it, leave those parts out; the firmware is the same.
+2-pin connector. That circuit worked at the projector on 2026-12-30. Without it, leave those parts out; the firmware is the same.
 
 ## Circuit
 
@@ -32,29 +32,42 @@ Other original-ESP32 boards work with the same wiring, but their pins are in oth
 
 ## Parts side
 
-![Parts side of the perfboard](images/perfboard-parts-side.png)
+With a **T568B** cable, the usual kind:
+
+![Parts side of the perfboard, T568B cable](images/perfboard-parts-side.png)
+
+With a **T568A** cable. Only the colours of pins 1, 2, 3 and 6 differ, the holes are the same:
+
+![Parts side of the perfboard, T568A cable](images/perfboard-parts-side-t568a.png)
 
 ## Solder side
 
-Flipped left to right, so the column numbers run backwards. Thick silver lines are the pads to join. The red line is an **insulated** wire.
+The same for both kinds of cable. Flipped left to right, so the column numbers run backwards. Thick silver lines are the pads to join. The red line is an **insulated** wire.
 
 ![Solder side of the perfboard, mirrored](images/perfboard-solder-side.png)
 
 ## Cable wires
 
-The pictures show the colours of a **T568B** cable. Not every cable follows it, so find each wire with a multimeter from the plug's contacts. See
-[how to find pin 1](build-guide.md#find-pin-1).
+Go by the pin number. Beep each wire from its contact in the plug with a multimeter: colours alone are not safe. See [how to find pin 1](build-guide.md#find-pin-1).
+
+> [!CAUTION]
+> The 12.9 V pair, pins 1 and 2, is **orange on T568B but green on T568A**. Pin 3 is white/green or white/orange. Mix the two up and 12.9 V
+> ends up where pin 3 belongs.
+
+| Plug pin | T568B colour | T568A colour | Goes to |
+|:---:|---|---|---|
+| **1** | white/orange | white/green | ⛔ nothing, **12.9 V** |
+| **2** | orange | green | ⛔ nothing, **12.9 V** |
+| 3 | white/green | white/orange | hole F19 |
+| 4 | blue | blue | hole I19 |
+| 5 | white/blue | white/blue | nothing |
+| 6 | green | orange | nothing |
+| 7 | white/brown | white/brown | hole G15 |
+| 8 | brown | brown | hole H15 |
 
 ![Plug pins, T568B wire colours and where each wire goes](images/perfboard-plug.png)
 
-| Plug pin | Goes to | T568B colour |
-|:---:|---|---|
-| **1 and 2** | ⛔ nothing, **12.9 V** | white/orange, orange |
-| 3 | hole F19 | white/green |
-| 4 | hole I19 | blue |
-| 7 | hole G15 | white/brown |
-| 8 | hole H15 | brown |
-| 5 and 6 | nothing | white/blue, green |
+![Plug pins, T568A wire colours and where each wire goes](images/perfboard-plug-t568a.png)
 
 ## Assemble
 

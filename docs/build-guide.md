@@ -67,8 +67,8 @@ differ on pins 1, 2, 3 and 6.
 | **8** | brown | brown | GND | ESP32 **GND** (joined with pin 7) |
 
 > [!CAUTION]
-> Do not trust the colours blindly. On a T568A cable the orange wires are not the 12.9 V ones, the green ones are. Some cables
-> follow neither standard, and **ours was one of them**. Use the multimeter to check which wire belongs to which pin of the plug.
+> The 12.9 V pair, pins 1 and 2, is **orange on T568B but green on T568A**. Pin 3 is white/green or white/orange. Mix the two up and 12.9 V
+> ends up where pin 3 belongs. Do not trust the colours: beep each wire from its contact in the plug with the multimeter.
 
 ```
  projector RJ45                                          ESP32 board
@@ -172,8 +172,8 @@ so looking through them is the only way to check.
 
 ## Optional: a photodiode instead of the cable, or next to it
 
-> [!NOTE]
-> **Not yet tested on hardware.** The firmware is written and passes its tests on a PC, with recordings of the projector's own infrared among them.
+**Tried on the HW40ES on 2026-12-30 without the cable: 3D worked on both pairs of glasses, Bluetooth and infrared, at the same time.** Changing between
+cable and photodiode during a film has only been tested on a PC, with recordings of the projector's own infrared among the tests.
 
 With the cable unplugged, the projector sends its own infrared to Sony's infrared glasses. A photodiode in front of it gives the bridge the same
 timing, so **the projector's infrared stays on at full strength and Bluetooth glasses work at the same time**. It is the same firmware with no
@@ -185,9 +185,9 @@ settings to change: leave out whichever part you do not want.
 | Photodiode only | BPW34, 10 kΩ | yes, from the projector itself | yes |
 | Both | all of it | cable unplugged: from the projector. Plugged in: only with LEDs of your own | yes, either way |
 
-With both, the bridge uses the cable while it carries a sync, and the photodiode otherwise. Plugging in or out during a film should not show.
+With both, the bridge uses the cable while it carries a sync, and the photodiode otherwise. Plugging in or out during a film should not show; that has not been tried at the projector.
 
-**Parts:** one BPW34 photodiode, one 10 kΩ resistor, two wires up to about 2 m long.
+**Parts:** one BPW34 photodiode, one 10 kΩ resistor, two wires up to about 2 m long (a guess, longer ones have not been tried).
 
 ```
  BPW34 cathode (−) ─────── wire ─────────── 3V3
@@ -206,7 +206,7 @@ With both, the bridge uses the cable while it carries a sync, and the photodiode
   longer be read reliably. `never heard` means that no code has ever arrived.
 
 The LED: on = locked, **fast flicker = no light at the moment, going on without it**, slow blink = no 3D signal. If someone walks through the beam or
-sunlight blinds the photodiode, the bridge goes on for 5 seconds. For the same reason the glasses go on for 5 seconds when 3D ends; with the cable it is half a second.
+sunlight blinds the photodiode, the bridge goes on for 5 seconds, then locks again about a second after the light returns. For the same reason the glasses go on for 5 seconds when 3D ends; with the cable it is half a second.
 
 `source auto` (the default), `source cable` and `source ir` choose the input by hand. While the photodiode is in use, the bridge's own infrared output on GPIO26 stays off.
 `ir loop` tests decoding without any wiring, by feeding the bridge's own codes back in through the chip; `real` ends it. With auto and a photodiode fitted, a sync on the cable
@@ -252,7 +252,9 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 
 ## Not tested yet
 
-- The [photodiode](#optional-a-photodiode-instead-of-the-cable-or-next-to-it), with or without the cable
+- The cable with the newest firmware, the one with the photodiode input. The cable results are from the version before; on a PC both behave the same
+- Plugging the cable in and out during a film with the [photodiode](#optional-a-photodiode-instead-of-the-cable-or-next-to-it) fitted, using a remote control during a film, and how
+  long a lead the photodiode can have
 - The final left/right order at the projector. If the depth is inside out, touch GPIO4 to GND once
 - A whole film, to see that the picture stays steady (30 minutes watched, one hour simulated)
 - Two pairs at the same moment, and the Sony TDG-BT500A
@@ -261,13 +263,18 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 
 ## Sony infrared glasses
 
+> [!NOTE]
+> Optional and experimental. For infrared and Bluetooth glasses together, the [photodiode](#optional-a-photodiode-instead-of-the-cable-or-next-to-it) is the better way.
+
 The built-in infrared stops while the bridge is plugged in, so for infrared glasses the bridge sends Sony's coded pulses itself, on GPIO26, at the
-same time as Bluetooth. **It worked at the projector on 2026-12-30**, but the range with two SFH4550 was too short. On a PC the codes match recordings of the
+same time as Bluetooth. **It worked at the projector on 2026-12-30**, but the range was too short: about 2 m straight
+ahead with four SFH4550 and two TSHG6400. A stronger LED driver has only been
+calculated, not built. On a PC the codes match recordings of the
 projector's own infrared to within 3 us at every Bri'ness setting. The codes are in [protocols.md](protocols.md).
 
 - High means LEDs on. The pin cannot drive infrared LEDs itself: use a transistor, with a 10 kΩ resistor from its base to GND, because the pin floats
   for a moment while the ESP32 starts. Circuit: GPIO26, 470 Ω, base of a BC337-40; emitter to GND; 5 V, two LEDs in series, 22 Ω, collector. Further
-  pairs of LEDs go next to the first, each with its own 22 Ω. More than one pair has not been tried yet.
+  pairs of LEDs go next to the first, each with its own 22 Ω. Three pairs were lit at once.
 - **Check every LED with the multimeter's diode test before fitting it.** The leg lengths differ between types: it shows a voltage, above 1 V, when the red
   probe is on plus. Measured on ours:
 
