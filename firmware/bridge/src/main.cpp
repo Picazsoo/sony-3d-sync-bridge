@@ -9,7 +9,10 @@
 // off 10 minutes after the last use.
 // Without a PC: touch one of these pins to GND with a jumper wire (hold to repeat):
 //   GPIO25 = lenses open later, GPIO32 = earlier (250 us steps), GPIO4 = swap the eyes
-// Serial (115200): shift <us>, width <us>, swap, wifi on|off, sim, real, status. Settings are kept in flash.
+// Serial (115200): follow on|off, shift <us>, width <us>, swap, wifi on|off, sim, real, status. Settings are kept in flash.
+// follow on (default): each lens is open as long as the projector's 3D Glasses Bri'ness menu says, read from the sync's high
+// time. follow off, or no plausible high time: fixed, open for <width>. Each mode has its own shift; pins and commands change
+// the one in use.
 // Desk test without a projector: "lamp" (60 Hz) or "lamp48" flashes the LED only while the left lens should be open, so
 // through the glasses the left eye sees it and the right eye does not. "lamp <us>" moves the flash, "gap" interrupts the
 // signal for 3 s. "real" ends it. Not kept in flash.
@@ -41,9 +44,9 @@ static volatile uint32_t edge_head = 0;
 static uint32_t edge_tail = 0;
 static int sync_pin = SYNC_PIN;
 
-static void IRAM_ATTR on_rising() {
+static void IRAM_ATTR on_edge() {                       // time << 1 | new level
   int64_t t = esp_timer_get_time();
-  edges[edge_head % 64] = t;
+  edges[edge_head % 64] = t << 1 | (REG_READ(GPIO_IN_REG) >> sync_pin & 1);     // pins below 32; safe while flash is being written
   edge_head = edge_head + 1;
 }
 
@@ -139,9 +142,10 @@ static bool bt_start() {
 
 // ---------------------------------------------------------------- everything else
 static SyncLock lock_;
+static HighTime high_;
 static BtClock btclk;
 static Shutter shutter;
-static Settings set_;
+static Settings set_, use_;                             // what was set, and what is in use now
 static Preferences prefs;
 static uint32_t save_at = 0, beacons = 0;
 static double seen_period = 0;                          // last projector signal, kept in flash for reading later
@@ -153,7 +157,7 @@ static uint32_t gap_end = 0;
 // LED on the same hardware timer as the test signal: 2 ms around the middle of the left lens window, moved by lamp_at.
 static void lamp_set() {
   double p = 1e6 / sim_hz;
-  double mid = set_.shift + (set_.swap ? p / 2 : 0) + set_.width / 2.0 + lamp_at - 1000;
+  double mid = use_.shift + (use_.swap ? p / 2 : 0) + use_.width / 2.0 + lamp_at - 1000;
   mid -= floor(mid / p) * p;
   uint32_t duty = (uint32_t)(2000 / p * 4096), at = (uint32_t)(mid / p * 4096);
   if (at + duty > 4095) at = 4095 - duty;
@@ -162,19 +166,36 @@ static void lamp_set() {
   ledc_update_duty(LEDC_HIGH_SPEED_MODE, LEDC_CHANNEL_1);
 }
 
+static void update_use() {
+  int64_t now = esp_timer_get_time();
+  Settings u = lens_times(set_, lock_.locked(now) ? high_.value(now) : 0, lock_.locked(now) ? lock_.period() : 16683.5);
+  bool moved = u.shift != use_.shift || u.width != use_.width || u.swap != use_.swap;
+  use_ = u;
+  if (moved && lamp) lamp_set();
+}
+
+// The shift that pins, page and commands change: the one in use. Without a signal, that of the mode that was set.
+static int32_t &tuned_shift() {
+  bool fixed = !set_.follow || (lock_.locked(esp_timer_get_time()) && !use_.room);
+  return fixed ? set_.shift : set_.follow_shift;
+}
+
 static void changed() {
   set_.width = constrain(set_.width, 500, 15000);
   int32_t p = lock_.count() > 8 ? (int32_t)lround(lock_.period()) : 16683;       // keep the shift within one cycle
-  while (set_.shift < 0) set_.shift += p;
-  while (set_.shift >= p) set_.shift -= p;
+  int32_t &shift = tuned_shift();
+  while (shift < 0) shift += p;
+  while (shift >= p) shift -= p;
+  update_use();
   save_at = millis() + 3000;
-  Serial.printf("shift %d us, width %d us, swap %d\n", (int)set_.shift, (int)set_.width, set_.swap);
+  Serial.printf("follow %d with shift %d us | fixed: shift %d us, width %d us | swap %d\n", set_.follow, (int)set_.follow_shift,
+                (int)set_.shift, (int)set_.width, set_.swap);
 }
 
 static void use_pin(int pin) {
   detachInterrupt(sync_pin);
   sync_pin = pin;
-  lock_.reset(); shutter.stop();
+  lock_.reset(); high_.reset(); shutter.stop();
   if (pin == SIM_PIN) {                                  // our own test signal, read back on the same pin
     ledcSetup(0, sim_hz, 12); ledcAttachPin(SIM_PIN, 0); ledcWrite(0, 1786);
     PIN_INPUT_ENABLE(GPIO_PIN_MUX_REG[SIM_PIN]);
@@ -182,18 +203,20 @@ static void use_pin(int pin) {
     ledcDetachPin(SIM_PIN); pinMode(SIM_PIN, INPUT);
     pinMode(pin, INPUT_PULLDOWN);
   }
-  gpio_set_intr_type((gpio_num_t)pin, GPIO_INTR_POSEDGE);
-  attachInterrupt(pin, on_rising, RISING);
+  gpio_set_intr_type((gpio_num_t)pin, GPIO_INTR_ANYEDGE);
+  attachInterrupt(pin, on_edge, CHANGE);
   if (pin == SIM_PIN) PIN_INPUT_ENABLE(GPIO_PIN_MUX_REG[SIM_PIN]);
 }
 
 static void status() {
   int64_t now = esp_timer_get_time();
-  Serial.printf("%s | %s, period %.3f us, jitter %.1f us, edges %d, relocks %d | clock +-%.0f us, conflicts %d | "
-                "left opens at %.0f for %.0f us, grids %d | beacons %u, errors %u | shift %d width %d swap %d | wifi %d, heap %u\n",
+  Serial.printf("%s | %s, period %.3f us, jitter %.1f us, edges %d, relocks %d, steps %d | clock +-%.0f us, conflicts %d | "
+                "sync high %.0f us, %s, left opens at %.0f for %.0f us, grids %d | beacons %u, errors %u | "
+                "follow %d shift %d, fixed shift %d width %d, swap %d | wifi %d, heap %u\n",
                 bt_ok ? "BT ok" : "BT FAILED", lock_.locked(now) ? "LOCKED" : "no lock", lock_.period(), lock_.rms(),
-                lock_.count(), lock_.restarts, btclk.spread() / 2, btclk.conflicts, shutter.at, shutter.open, shutter.grids,
-                beacons, hci_errors, (int)set_.shift, (int)set_.width, set_.swap, WiFi.getMode() != WIFI_OFF, ESP.getFreeHeap());
+                lock_.count(), lock_.restarts, lock_.steps, btclk.spread() / 2, btclk.conflicts, high_.value(now),
+                use_.room ? "following it" : "fixed", shutter.at, shutter.open, shutter.grids,
+                beacons, hci_errors, set_.follow, (int)set_.follow_shift, (int)set_.shift, (int)set_.width, set_.swap, WiFi.getMode() != WIFI_OFF, ESP.getFreeHeap());
 }
 
 // ---------------------------------------------------------------- tuning page
@@ -205,16 +228,19 @@ static uint32_t wifi_used = 0, wifi_off_at = 0;
 static void handle_api() {
   wifi_used = millis();
   if (web.method() == HTTP_POST) {                       // changes only by POST from our own page
-    if (web.hasArg("shift")) set_.shift = web.arg("shift").toInt();
+    if (web.hasArg("shift")) tuned_shift() = web.arg("shift").toInt();
+    if (web.hasArg("follow")) set_.follow = !set_.follow;
     if (web.hasArg("width")) set_.width = web.arg("width").toInt();
     if (web.hasArg("swap")) set_.swap = !set_.swap;
     if (web.hasArg("off")) wifi_off_at = millis() + 500;
     else changed();
   }
-  char b[240];
-  snprintf(b, sizeof(b), "{\"bt\":%s,\"locked\":%s,\"period\":%.3f,\"jitter\":%.1f,\"errors\":%u,\"shift\":%d,\"width\":%d,\"swap\":%s}",
+  char b[320];
+  snprintf(b, sizeof(b), "{\"bt\":%s,\"locked\":%s,\"period\":%.3f,\"jitter\":%.1f,\"errors\":%u,\"shift\":%d,\"width\":%d,\"swap\":%s,"
+           "\"follow\":%s,\"following\":%s}",
            bt_ok ? "true" : "false", lock_.locked(esp_timer_get_time()) ? "true" : "false", lock_.period(), lock_.rms(),
-           hci_errors, (int)set_.shift, (int)set_.width, set_.swap ? "true" : "false");
+           hci_errors, (int)tuned_shift(), (int)(use_.room ? use_.width : set_.width), set_.swap ? "true" : "false",
+           set_.follow ? "true" : "false", use_.room ? "true" : "false");
   web.send(200, "application/json", b);
 }
 
@@ -237,7 +263,8 @@ static void wifi(bool on) {
 
 static void command(String s) {
   s.trim();
-  if (s.startsWith("shift ")) { set_.shift = s.substring(6).toInt(); changed(); }
+  if (s.startsWith("shift ")) { tuned_shift() = s.substring(6).toInt(); changed(); }
+  else if (s == "follow on" || s == "follow off") { set_.follow = s == "follow on"; changed(); }
   else if (s.startsWith("width ")) { set_.width = s.substring(6).toInt(); changed(); }
   else if (s == "swap") { set_.swap = !set_.swap; changed(); }
   else if (s == "wifi on") wifi(true);
@@ -252,7 +279,7 @@ static void command(String s) {
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
   else if (s == "real") { lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
   else if (s == "status") status();
-  else Serial.println("commands: shift <us>, width <us>, swap, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
+  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
 }
 
 static void jumpers() {
@@ -264,7 +291,7 @@ static void jumpers() {
     if (!since[i]) { since[i] = ms ? ms : 1; next[i] = ms + 40; }
     if (!next[i] || (int32_t)(ms - next[i]) < 0) continue;
     if (i == 2) { set_.swap = !set_.swap; next[i] = 0; }
-    else { set_.shift += i == 0 ? 250 : -250; next[i] = ms + 500; }
+    else { tuned_shift() += i == 0 ? 250 : -250; next[i] = ms + 500; }
     changed();
   }
 }
@@ -278,6 +305,8 @@ void setup() {
   set_.shift = prefs.getInt("shift", set_.shift);
   set_.width = prefs.getInt("width", set_.width);
   set_.swap = prefs.getBool("swap", set_.swap);
+  set_.follow = prefs.getBool("follow", set_.follow);
+  set_.follow_shift = prefs.getInt("fshift", set_.follow_shift);
   seen_period = prefs.getDouble("period", 0);
   Serial.println("\nHW40ES 3D bridge");
   if (seen_period > 0) Serial.printf("last projector signal: %.3f us = %.4f Hz\n", seen_period, 1e6 / seen_period);
@@ -297,7 +326,11 @@ void loop() {
   uint32_t ms = millis();
 
   if (edge_head - edge_tail > 60) edge_tail = edge_head - 60;
-  while (edge_tail != edge_head) { lock_.rising(edges[edge_tail % 64]); edge_tail++; }
+  while (edge_tail != edge_head) {
+    int64_t e = edges[edge_tail % 64]; edge_tail++;
+    if (e & 1) lock_.rising(e >> 1);
+    high_.edge(e >> 1, e & 1);
+  }
 
   if (bt_ok && (int32_t)(ms - next_clock) >= 0) {        // uneven spacing, so the readings fall on all phases
     next_clock = ms + 60 + random(20);
@@ -316,7 +349,8 @@ void loop() {
     next_beacon = ms + 80;
     now = esp_timer_get_time();
     Beacon b = Beacon::clear();
-    if (lock_.locked(now) && btclk.ready()) b = shutter.make(now, lock_, btclk, set_);
+    update_use();
+    if (lock_.locked(now) && btclk.ready()) b = shutter.make(now, lock_, btclk, use_);
     else { shutter.stop(); if (btclk.ready()) b = shutter.clear(now, btclk); }
     if (send_beacon(b)) beacons++;
   }
@@ -340,6 +374,7 @@ void loop() {
   if (save_at && (int32_t)(ms - save_at) >= 0) {
     save_at = 0;
     prefs.putInt("shift", set_.shift); prefs.putInt("width", set_.width); prefs.putBool("swap", set_.swap);
+    prefs.putBool("follow", set_.follow); prefs.putInt("fshift", set_.follow_shift);
     Serial.println("saved");
   }
   if (sync_pin == SYNC_PIN && lock_.locked(now) && lock_.count() == SyncLock::N && fabs(lock_.period() - seen_period) > 5) {

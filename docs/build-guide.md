@@ -154,8 +154,8 @@ The default timing needed no tuning. If another setup does:
 | What you see | Touch to GND with a jumper wire | Serial command (115200 baud) |
 |---|---|---|
 | depth is inside out | GPIO4, once | `swap` |
-| double image | GPIO25 = later, GPIO32 = earlier, hold to repeat | `shift 2500` (µs after the sync edge) |
-| too dark, or ghosting | | `width 5000` (µs each lens is open) |
+| double image | GPIO25 = later, GPIO32 = earlier, hold to repeat | `shift 1360` (µs after the sync edge; `follow off` has its own, 2500) |
+| too dark, or ghosting | | the projector's **3D Glasses Bri'ness** menu. Or `follow off` and `width 5000` (µs each lens is open) |
 
 Changes are saved after 3 seconds. `status` shows the measured rate and lock, `sim` uses a built-in 60 Hz test signal
 instead of the projector, `real` goes back. `wifi on` opens a tuning page, but that page has not been tried yet.
@@ -174,8 +174,10 @@ so looking through them is the only way to check.
 1. **Sync in.** The port carries a plain square wave, one cycle per left+right pair: 59.94 Hz with 60 Hz content, 47.95 Hz with a film. At 60 Hz it is
    high for 7.27 ms and low for 9.41 ms on Standard. The firmware timestamps rising edges and fits a line through the
    last 512 of them. That averages out the projector's jitter and gives the period to well under 1 ppm.
-2. **Lens timing.** One lens opens 2.5 ms after the rising edge and the other half a cycle later, each for 5 ms. Swapping the
-   eyes moves both by half a cycle.
+2. **Lens timing.** Each lens is open as long as the projector's **3D Glasses Bri'ness** menu says: the sync's high time plus 10 us, 7.28 ms at
+   max and 3.12 ms at min. One lens opens 1.36 ms after the rising edge and the other half a cycle later. A menu change moves the edges once; the
+   lock follows that within four cycles. **This has passed its tests on recordings but has not been tried with glasses yet.** With `follow off`, or
+   when the high time makes no sense, it is the earlier fixed timing: open 2.5 ms after the edge, for 5 ms. Swapping the eyes moves both by half a cycle.
 3. **Bluetooth out.** The ESP32 poses as a 3D display (Bluetooth 3D Synchronization Profile). Every 80 ms it
    broadcasts a 17-byte beacon: a reference instant on the Bluetooth clock, the four lens times and the period. The
    glasses run on that schedule by themselves between beacons.

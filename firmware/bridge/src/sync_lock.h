@@ -12,9 +12,9 @@ class SyncLock {
  public:
   static const int N = 512;              // 8.5 s at 60 Hz
   static const int MIN_EDGES = 60;       // about 1 s before the lock counts
-  int restarts = 0;
+  int restarts = 0, steps = 0;           // locks lost, and jumps of the phase followed without losing it
 
-  void reset() { n_ = head_ = 0; misses_ = 0; k_ = 0; fitted_ = false; }
+  void reset() { n_ = head_ = 0; misses_ = same_ = 0; k_ = 0; fitted_ = false; }
 
   void rising(int64_t t) {
     if (n_ && t - last_ > 500000) { reset(); restarts++; }   // after an interruption the phase may be new
@@ -30,11 +30,21 @@ class SyncLock {
     // where does this edge fall on the grid? A few pulses may be missing.
     double x = (double)(t - ref_) / period_;
     int64_t k = llround(x);
-    if (fabs(x - (double)k) * period_ > 300 || k + kref_ <= k_) {
-      if (++misses_ >= 4) { reset(); restarts++; push(t, 0); }
-      return;
+    double off = (double)(t - ref_) - ref_frac_ - (double)k * period_;
+    if (fabs(off) > 60 || k + kref_ <= k_) {
+      // A new brightness setting moves the edge once, by up to 1.7 ms, at the same period: four edges in a row that are off
+      // by the same amount move the whole line and keep the lock.
+      if (same_ && fabs(off - off0_) <= 40 && k + kref_ > klast_) { same_++; sum_ += off; } else { same_ = 1; off0_ = sum_ = off; }
+      klast_ = k + kref_;
+      misses_++;
+      if (same_ >= 4) {
+        int64_t d = llround(sum_ / same_);
+        for (int j = 0; j < n_; j++) t_[j] += d;
+        steps++;
+      } else if (misses_ < 4) return;
+      else if (fabs(off) > 300 || k + kref_ <= k_) { reset(); restarts++; push(t, 0); return; }
     }
-    misses_ = 0;
+    misses_ = same_ = 0;
     push(t, kref_ + k);
     fit();
   }
@@ -48,7 +58,8 @@ class SyncLock {
 
  private:
   int64_t t_[N]; int64_t i_[N];
-  int n_ = 0, head_ = 0, misses_ = 0;
+  int n_ = 0, head_ = 0, misses_ = 0, same_ = 0;
+  double off0_ = 0, sum_ = 0; int64_t klast_ = 0;
   int64_t last_ = 0, k_ = 0, ref_ = 0, kref_ = 0;
   double rough_ = 0, period_ = 0, ref_frac_ = 0, rms_ = 0;
   bool fitted_ = false;
@@ -78,6 +89,37 @@ class SyncLock {
     ref_ = last_ + (int64_t)floor(at); ref_frac_ = at - floor(at); kref_ = k_;
     fitted_ = true;
   }
+};
+
+// How long the sync stays high. The HW40ES makes that the lens open time less 10 us, following its 3D Glasses Bri'ness menu
+// (docs/hw40es-3d-sync-port.md). The value only moves when four pulses in a row agree on a new one, so jitter and glitches
+// change nothing. SyncLock takes four as well, so after a menu change the start and the length of the window move together.
+class HighTime {
+ public:
+  static const int ROW = 4;
+  static constexpr double SAME = 40;     // us. The menu's steps are 650 us and more, the jitter is below 10
+
+  void reset() { n_ = 0; up_ = false; value_ = 0; }
+
+  // every edge, with the level after it
+  void edge(int64_t t, bool level) {
+    if (t - last_ > 500000) reset();
+    last_ = t;
+    if (level) { rise_ = t; up_ = true; return; }
+    if (!up_) return;
+    up_ = false;
+    double h = (double)(t - rise_);
+    if (n_ && fabs(h - first_) <= SAME) { n_++; sum_ += h; } else { n_ = 1; first_ = sum_ = h; }
+    if (n_ < ROW) return;
+    double m = sum_ / n_;
+    n_ = 0;
+    if (fabs(m - value_) > SAME) value_ = m;
+  }
+  double value(int64_t now) const { return now - last_ < 500000 ? value_ : 0; }      // 0 = not known
+
+ private:
+  int n_ = 0; bool up_ = false; double first_ = 0, sum_ = 0, value_ = 0;
+  int64_t rise_ = 0, last_ = 0;
 };
 
 // Offset between esp_timer and the Bluetooth clock, from Read_Clock values (whole 625 us units on an ESP32).
@@ -113,7 +155,29 @@ struct Settings {
   int32_t width = 5000;      // each lens is open for this long
   bool swap = false;         // false = left lens first after the rising edge, as the HW40ES needs
   bool fresh = true;         // true = start a new, centred grid after every interruption (full lens time)
+  bool follow = true;        // true = open time from the sync's high time, and follow_shift instead of shift
+  int32_t follow_shift = 1360;   // same for every brightness. At the brightest, the middle is where 2500 + 5000 / 2 has it
+  int32_t room = 0, lead = 0;    // set by lens_times(): a new grid leaves space for a window this long that starts this much
+                                 // earlier. 0 = only for the present one
 };
+
+// The settings to use now: with follow on and a plausible high time, its shift and open time go into shift and width, and room
+// is not 0. Otherwise the fixed shift and width stay.
+inline Settings lens_times(Settings s, double high, double period) {
+  s.room = s.lead = 0;
+  double scale = period / 16683.5, most = 8000 * scale;  // a film's longer cycle leaves more room
+  if (most > period / 2 - 400) most = period / 2 - 400;  // both lenses are never open together
+  double w = high + 10;
+  if (!s.follow || high <= 0 || period > 32000 || w < 2500 || w > most) return s;
+  s.shift = s.follow_shift; s.width = (int32_t)lround(w);
+  s.room = (int32_t)lround(7283 * scale);                // the brightest setting
+  if (s.room < s.width) s.room = s.width;
+  // The menu moves the window within the brightest one: how much later it starts (docs/hw40es-3d-sync-port.md, 60 Hz). Only
+  // used to place the grid so that a later change to any other setting fits as well.
+  static const double start[][2] = {{6500, 0}, {5200, 1302}, {4200, 1171}, {0, 1690}};
+  for (auto &x : start) if (w >= x[0] * scale) { s.lead = (int32_t)lround(x[1] * scale); break; }
+  return s;
+}
 
 // The 17-byte shutter beacon of the 3D Synchronization Profile's Reference Protocol.
 struct Beacon {
@@ -161,7 +225,8 @@ class Shutter {
     double want = s.edge() + c.offset() + set.shift + (set.swap ? p / 2 : 0);
 
     if (pa_ == 0 || fabs(p - pa_) > 3.0 || (set.fresh && !on_)) {                   // first signal, or another video mode
-      pa_ = quant(p); grid_ = want - (p / 2 - w) / 2; grids++; on_ = false;
+      double room = set.room > w ? (set.room < wmax ? set.room : wmax) : w;
+      pa_ = quant(p); grid_ = want - (p / 2 - room) / 2 - set.lead; grids++; on_ = false;
     }
     if (!on_) { on_ = true; t_period_ = T; }                 // a fresh lock's period is still rough: keep the known one
     if (T - t_period_ > 60e6) {                              // follow slow crystal drift
