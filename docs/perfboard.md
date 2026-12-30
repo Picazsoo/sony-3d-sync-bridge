@@ -1,13 +1,18 @@
 # Perfboard build
 
 The simplest way to solder the bridge: one ESP32 board, two resistors and a cut network cable on a 5 × 7 cm perfboard. The circuit is the
-one in the [build guide](build-guide.md#3-wiring), which works on the VPL-HW40ES. **This layout itself has not been built yet.**
+one in the [build guide](build-guide.md#3-wiring), which works on the VPL-HW40ES. The owner has built this layout, see the photo. That the soldered board works at the projector is not confirmed yet.
 
 A [photodiode](build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next-to-it) can be added, now or later: one more resistor, a short wire and a
 2-pin connector. That circuit worked at the projector on 2026-12-30. Without it, leave those parts out; the firmware is the same.
 
 A [push button](build-guide.md#2d-mode), S1, swaps the eyes with a short press and changes between 3D and 2D when held for 2 seconds. It can be left out as well; touching M16 to L16 with a
 wire does the same.
+
+![Photo of the finished board with its network cable, the button and the photodiode](images/bridge-photo.jpg)
+
+*Built on 2026-12-30 with the photodiode and the button. R2 is two 2 kΩ resistors side by side. The four unused wires are soldered to empty pads of their own at the edge. Two of them
+carry **12.9 V**, so those pads must touch nothing and be covered on both sides. Insulating the wires as described below is safer.*
 
 ## Circuit
 
