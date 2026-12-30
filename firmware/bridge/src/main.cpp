@@ -295,6 +295,9 @@ static bool bt_start() {
   uint8_t ff[8]; memset(ff, 0xFF, 8);
   ok &= step("Set_Event_Mask", hci(3, 0x01, ff, 8));
   ok &= step("Set_Event_Mask_Page_2", hci(3, 0x63, ff, 8));
+  // Without a name the controller crashes as soon as any phone or PC nearby asks for it
+  uint8_t name[248] = "HW40ES 3D";
+  ok &= step("Write_Local_Name", hci(3, 0x13, name, sizeof(name)));
   const uint8_t cod[3] = {0x3C, 0x04, 0x00};             // 3D display
   ok &= step("Write_Class_of_Device", hci(3, 0x24, cod, 3));
   uint8_t eir[241] = {1, 0x06, 0xFF, 0x0F, 0x00, 0x00, 0x01, 100, 0x02, 0x0A, 4};   // 3D information, TX power

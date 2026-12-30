@@ -151,7 +151,8 @@ their number. Two pairs have been used; whether both were on at the same moment 
 ### Saving the glasses' batteries
 
 > [!NOTE]
-> New, tested on a PC only: not yet on an ESP32 or with real glasses.
+> New. On the ESP32 it goes silent after the set time, a PC's Bluetooth then no longer finds it, and a serial command wakes it. Not yet tried: real glasses, and
+> waking by a 3D signal or a touch.
 
 The ESP32 used to tell the glasses "2D, both lenses open" for as long as it had power, and that can keep them switched on. After **5 minutes without a 3D
 signal** it now stops all Bluetooth, so that the glasses can switch themselves off. Samsung's manual for the SSG-5100GB says that they do so after several seconds
@@ -181,7 +182,7 @@ A swap setting saved on a board wins over the default in the code, which is `swa
 ### 2D mode
 
 > [!NOTE]
-> New, tested on a PC only: not yet on an ESP32 or with real glasses.
+> New. It switches on and off on the ESP32 by serial command. Not yet tried: real glasses, and the wire on GPIO4.
 
 For anyone who does not want depth, while the film still plays in 3D: both lenses open for the same eye's picture and stay closed for the other. It works with the
 cable and with the photodiode, and the open time follows the Bri'ness menu as in 3D.
@@ -285,8 +286,8 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 
 ## Not tested yet
 
-- [2D mode](#2d-mode): on an ESP32 at all, whether the glasses accept the same times for both lenses, and how much it flickers
-- [Stopping Bluetooth](#saving-the-glasses-batteries) after 5 minutes without 3D: on an ESP32 at all, whether the glasses then switch off, and whether they need a press afterwards
+- [2D mode](#2d-mode): the wire on GPIO4, whether the glasses accept the same times for both lenses, and how much it flickers
+- [Stopping Bluetooth](#saving-the-glasses-batteries) after 5 minutes without 3D: waking by a 3D signal or a touch, whether the glasses then switch off, and whether they need a press afterwards
 - The cable with the newest firmware, the one with the photodiode input. The cable results are from the version before; on a PC both behave the same
 - Plugging the cable in and out during a film with the [photodiode](#optional-a-photodiode-instead-of-the-cable-or-next-to-it) fitted, using a remote control during a film, and how
   long a lead the photodiode can have

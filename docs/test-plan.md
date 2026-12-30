@@ -97,6 +97,12 @@ pairs, Bluetooth and infrared, at the same time. By eye; nothing was measured, a
 - A TV remote at the photodiode first restarted the ESP32: its long bursts filled the receiver's memory, and the error interrupt came without end.
   After the fix 466 flashes with 9858 pulses were counted without a restart. `light self` repeats that test without a remote.
 
+**Sleep, 2D and Bluetooth searches, on the ESP32 at the desk, 2026-12-30:** no glasses, no projector.
+
+- With `sleep 1` it slept after a minute, a PC's Bluetooth search no longer found it, and a command brought Bluetooth back in 0.4 s. `2d on` and `2d off` work.
+- A PC searching for Bluetooth devices restarted the ESP32 a few seconds later: the controller crashes when it is asked for a name it does not have.
+  Every version before had this. It now has the name "HW40ES 3D", and five searches, four awake and one asleep, passed without a restart.
+
 1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.
 2. Depth inside out: touch GPIO4 to GND once (swaps the eyes).
 3. Double image: hold GPIO25 (later) or GPIO32 (earlier) to GND, 0.25 ms per step.
