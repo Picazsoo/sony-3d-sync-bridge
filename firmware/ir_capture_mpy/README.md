@@ -1,7 +1,8 @@
 # Infrared grabber
 
 Records the infrared signal that a Sony projector sends to its 3D glasses, with an ESP32 and a photodiode, and works out when each lens
-opens and closes. It only listens: nothing is connected to the projector. **Tested with made-up signals only so far, not on a projector.**
+opens and closes. It only listens: nothing is connected to the projector. **The self-test passes on an ESP32 (2026-12-30); not used on
+a projector yet.**
 
 ## Wiring
 
@@ -9,10 +10,13 @@ opens and closes. It only listens: nothing is connected to the projector. **Test
 |---|---|
 | BPW34 **cathode** | ESP32 **3V3** |
 | BPW34 **anode** | **GPIO27** and **GPIO32** (one wire each), and **10 kΩ** to **GND** |
-| only for the self-test: **GPIO26** | **470 Ω**, then the **long** leg of an SFH4550. Short leg to **GND** |
+| only for the self-test: **GPIO26** | three **470 Ω** in parallel, then the **anode** of an SFH4550. Cathode to **GND** |
 
 To find the anode, set a multimeter to diode test: it shows about 0.5 to 0.7 V when the **red** probe is on the anode and the black one on the cathode.
 The other way round shows nothing. Shade the photodiode while you do this.
+
+Check the SFH4550 the same way (it shows a higher voltage, above 1 V). On ours the **short** leg is the anode, the opposite of the usual rule for LEDs.
+One 470 Ω alone was too weak: the photodiode reached about 0.85 V, against 3.3 V with three in parallel.
 
 GPIO27 records the pulses. GPIO32 is the same signal as a voltage, for aiming. Leave the 3D SYNC cable off GPIO27 while you use the photodiode.
 

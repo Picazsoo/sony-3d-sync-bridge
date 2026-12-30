@@ -2,7 +2,8 @@
 # Infrared grabber for Sony's 3D glasses signal. Runs on an ESP32 with MicroPython, on its own.
 #
 #   BPW34 cathode -> 3V3        BPW34 anode -> GPIO27, GPIO32 and 10 kOhm to GND
-#   for the self-test only: GPIO26 -> 470 Ohm -> SFH4550 (long leg) , short leg -> GND
+#   for the self-test only: GPIO26 -> 3x 470 Ohm in parallel -> SFH4550 anode, cathode -> GND
+#   (check the LED with a multimeter: on ours the short leg is the anode)
 #
 # Light makes GPIO27 go high. GPIO32 is the same wire, measured as a voltage to help with aiming.
 # Every start of the board is a new recording: one per projector setting, press EN (reset) in between.
