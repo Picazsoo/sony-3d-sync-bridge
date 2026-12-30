@@ -91,7 +91,7 @@ The number is what counts. Boards print it as `27`, `IO27`, `G27` or `D27`. On a
 | **GPIO27** | SYNC from the projector, through 1 kΩ | yes |
 | **GND** | RJ45 pins 7 and 8, and the 200 Ω resistor | yes |
 | GPIO2 | status LED. Many DevKit V1 and D1 mini types have one here, the DevKitC does not. You can add an LED with a 1 kΩ resistor to GND | no |
-| GPIO4 | touch to GND: swap the eyes | no |
+| GPIO4 | touch to GND briefly: swap the eyes. Hold for 2 seconds: [2D](#2d-mode) and back | no |
 | GPIO25 | touch to GND: lenses open later | no |
 | GPIO32 | touch to GND: lenses open earlier | no |
 | GPIO14 | built-in test signal | leave it unconnected |
@@ -159,7 +159,8 @@ without a signal, and gives 150 hours of use per battery. For the TDG-BT400A no 
 
 - Asleep, the LED on GPIO2 gives **one short flash every 5 seconds**.
 - When 3D returns, by cable or photodiode, the ESP32 starts Bluetooth again by itself. That should take about 4 seconds. **Then press the glasses' button briefly**, as after a restart.
-- Touching GPIO4, 25 or 32 to GND, or any serial command except `status`, also wakes it.
+- Touching GPIO4, 25 or 32 to GND also wakes it and starts the 5 minutes again. That touch does nothing else, however long it lasts. Any serial command except `status`
+  wakes it too, and is then carried out.
 - `sleep 10` changes the time to 10 minutes, `sleep 0` turns it off, `sleep now` tries it at once. It never sleeps while 3D runs, during a test or with Wi-Fi on.
 
 ### Adjusting
@@ -168,7 +169,7 @@ The default timing needed no tuning. If another setup does:
 
 | What you see | Touch to GND with a jumper wire | Serial command (115200 baud) |
 |---|---|---|
-| depth is inside out | GPIO4, once | `swap` |
+| depth is inside out | GPIO4, briefly | `swap` |
 | double image | GPIO25 = later, GPIO32 = earlier, hold to repeat | `shift 1360` (µs after the sync edge; `follow off` has its own, 2500) |
 | too dark, or ghosting | | the projector's **3D Glasses Bri'ness** menu. Or `follow off` and `width 5000` (µs each lens is open) |
 
@@ -176,6 +177,24 @@ Changes are saved after 3 seconds. `status` shows the measured rate and lock, `s
 instead of the projector, `real` goes back. `wifi on` opens a tuning page, but that page has not been tried yet.
 
 A swap setting saved on a board wins over the default in the code, which is `swap 0`: left eye first.
+
+### 2D mode
+
+> [!NOTE]
+> New, tested on a PC only: not yet on an ESP32 or with real glasses.
+
+For anyone who does not want depth, while the film still plays in 3D: both lenses open for the same eye's picture and stay closed for the other. It works with the
+cable and with the photodiode, and the open time follows the Bri'ness menu as in 3D.
+
+- **Hold GPIO4 to GND for 2 seconds** to turn it on, and again to go back to 3D. The LED on GPIO2 answers: two quick flashes = 2D, one long flash = 3D. A touch of less than 1.5
+  seconds swaps the eyes, when you let go; anything in between does nothing.
+- Over serial: `2d on` and `2d off`. The tuning page has a button.
+- In 2D, a short touch or `swap` chooses the other eye's picture. The order for 3D stays as it is.
+- It is not saved: after a restart, and after sleeping, the bridge is in 3D.
+- It applies to all Bluetooth glasses at once. Infrared glasses stay in 3D, whether the projector or the [bridge's own LEDs](#sony-infrared-glasses) drive them.
+- It may flicker more than 3D, above all with films: both eyes are dark at the same time, 48 times a second.
+
+To try it without a projector: `lamp48`, then `2d on`. Through synced glasses both eyes should see the LED flash; after `swap`, neither should.
 
 ### Check the timing without the projector
 
@@ -266,6 +285,7 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 
 ## Not tested yet
 
+- [2D mode](#2d-mode): on an ESP32 at all, whether the glasses accept the same times for both lenses, and how much it flickers
 - [Stopping Bluetooth](#saving-the-glasses-batteries) after 5 minutes without 3D: on an ESP32 at all, whether the glasses then switch off, and whether they need a press afterwards
 - The cable with the newest firmware, the one with the photodiode input. The cable results are from the version before; on a PC both behave the same
 - Plugging the cable in and out during a film with the [photodiode](#optional-a-photodiode-instead-of-the-cable-or-next-to-it) fitted, using a remote control during a film, and how

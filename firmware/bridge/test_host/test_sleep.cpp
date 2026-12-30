@@ -56,6 +56,6 @@ int main() {
     printf("  cable: awake %.0f ms after the first edge\n", woke / 1e3);
     check(woke > 0 && woke < 2000000, "the cable's signal wakes it within 2 s");
   }
-  printf(bad ? "%d FAILED\n" : "sleep: ALL PASSED\n", bad);
+  if (bad) printf("%d FAILED\n", bad); else puts("sleep: ALL PASSED");
   return bad != 0;
 }

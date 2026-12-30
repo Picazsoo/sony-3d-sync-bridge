@@ -85,6 +85,7 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 | Projector sync port | pinout, voltages and waveform measured on one HW40ES, at all five Bri'ness settings with 60 Hz content |
 | Left/right order | was inside out every time, so the default was exchanged. The new default has not been looked at on the projector yet; one touch of a wire swaps it |
 | Watchdog that restarts a hung board | compiles, not tried on a board yet |
+| 2D mode: both eyes see the same picture while the film plays in 3D | tested on a PC only |
 | Bluetooth off after 5 minutes without 3D, to save the glasses' batteries | tested on a PC only |
 | Two pairs at the same moment, a whole film, other glasses, other projectors | not confirmed |
 | Wi-Fi tuning page | written, not tried |

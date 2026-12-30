@@ -20,13 +20,14 @@ button:active{background:#555}small{color:#999;display:block;margin-top:8px}#st{
 <small id="wnote"></small>
 <button id="follow" style="width:100%;margin-top:8px"></button></section>
 <section><button id="swap" style="width:100%">Swap eyes</button><small>Use it if depth looks inside out.</small></section>
+<section><button id="flat" style="width:100%"></button><small>2D shows both eyes the same picture. It ends when the ESP32 restarts or sleeps.</small></section>
 <section><button id="off" style="width:100%">Done: turn Wi-Fi off</button>
 <small>Settings are saved by themselves.</small></section>
 <script>
 const $=i=>document.getElementById(i);let hold=0,busy=false,next=null,done=false;
 function show(s){$('st').textContent=!s.bt?'Bluetooth failed to start':s.locked?'Locked to the projector, '+(1e6/s.period).toFixed(3)+' Hz':'No 3D signal (lenses stay open)';
 $('more').textContent='Eyes '+(s.swap?'swapped':'normal')+', jitter '+s.jitter.toFixed(0)+' µs, errors '+s.errors;
-$('width').disabled=s.following;$('follow').textContent=s.follow?'Use a fixed open time':'Follow the projector\'s Bri\'ness menu';
+$('flat').textContent=s.flat?'Back to 3D':'Watch in 2D';$('swap').textContent=s.flat?'Use the other eye\'s picture':'Swap eyes';$('width').disabled=s.following;$('follow').textContent=s.follow?'Use a fixed open time':'Follow the projector\'s Bri\'ness menu';
 $('wnote').textContent=s.following?'Set by 3D Glasses Bri\'ness in the projector\'s menu.':(s.follow&&s.locked?'The projector\'s setting cannot be read, so this fixed time is used. ':'')+'Longer is brighter, shorter has less ghosting.';
 for(const b of document.querySelectorAll('[data-k=width]'))b.disabled=s.following;
 if(Date.now()>hold)for(const k of['shift','width']){if(k=='shift'&&s.period)$(k).max=Math.floor(s.period/50)*50;$(k).value=s[k];label(k)}}
@@ -35,7 +36,7 @@ async function send(q){if(busy){next=q||next;return}busy=true;try{const r=await 
 function set(k){hold=Date.now()+1500;label(k);send(k+'='+$(k).value)}
 for(const k of['shift','width'])$(k).oninput=()=>set(k);
 for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{const r=$(b.dataset.k);r.value=+r.value+ +b.dataset.d;set(b.dataset.k)};
-$('swap').onclick=()=>send('swap=1');$('follow').onclick=()=>send('follow=1');
+$('swap').onclick=()=>send('swap=1');$('flat').onclick=()=>send('flat=1');$('follow').onclick=()=>send('follow=1');
 $('off').onclick=()=>{done=true;send('off=1');clearInterval(t);$('st').textContent='Wi-Fi is off.'};
 const t=setInterval(()=>send(''),1000);send('');
 </script></body></html>)HTML";

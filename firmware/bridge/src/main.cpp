@@ -8,7 +8,9 @@
 // "3dglasses") and open http://192.168.4.1. Wi-Fi shares the radio with the glasses' broadcast, so it turns itself
 // off 10 minutes after the last use.
 // Without a PC: touch one of these pins to GND with a jumper wire (hold to repeat):
-//   GPIO25 = lenses open later, GPIO32 = earlier (250 us steps), GPIO4 = swap the eyes
+//   GPIO25 = lenses open later, GPIO32 = earlier (250 us steps), GPIO4 = swap the eyes when let go, or held for 2 s: 2D and back
+// 2D mode ("2d on", "2d off"): both lenses open for the same eye's picture. "swap" then takes the other eye's. Starts off. Only for
+// Bluetooth: our own infrared output stays 3D.
 // Serial (115200): follow on|off, shift <us>, width <us>, swap, wifi on|off, sim, real, status. Settings are kept in flash.
 // follow on (default): each lens is open as long as the projector's 3D Glasses Bri'ness menu says, read from the sync's high
 // time. follow off, or no plausible high time: fixed, open for <width>. Each mode has its own shift; pins and commands change
@@ -48,6 +50,7 @@
 #include "page.h"
 #include "sleep.h"
 #include "sync_lock.h"
+#include "touch.h"
 
 extern "C" bool btInUse() { return true; }      // keep the controller's memory
 
@@ -322,6 +325,7 @@ static BtClock btclk;
 static Shutter shutter;
 static Settings set_, use_;                             // what was set, and what is in use now
 static Preferences prefs;
+static uint32_t answer_from = 0; static bool answering = false;      // the LED shows the change to 2D or 3D
 static uint32_t save_at = 0, beacons = 0;
 static double seen_period = 0;                          // last projector signal, kept in flash for reading later
 static bool bt_ok = false;
@@ -382,6 +386,20 @@ static void changed() {
                 (int)set_.shift, (int)set_.width, set_.swap);
 }
 
+static void flat(bool on) {
+  if (on == set_.flat) return;
+  set_.flat = on; update_use();
+  answering = true; answer_from = millis();
+  Serial.println(on ? "2D: both eyes see the same picture" : "3D");
+}
+
+// In 2D this chooses the picture and leaves the 3D order alone
+static void swap() {
+  if (!set_.flat) { set_.swap = !set_.swap; changed(); return; }
+  set_.other = !set_.other; update_use();
+  Serial.printf("2D with the %s eye's picture\n", set_.other ? "other" : "first");
+}
+
 static void use_pin(int pin) {
   detachInterrupt(sync_pin);
   sync_pin = pin;
@@ -402,11 +420,11 @@ static void status() {
   int64_t now = esp_timer_get_time();
   Serial.printf("%s | %s, period %.3f us, jitter %.1f us, edges %d, relocks %d, steps %d | clock +-%.0f us, conflicts %d | "
                 "sync high %.0f us, %s, left opens at %.0f for %.0f us, grids %d | beacons %u, errors %u | "
-                "follow %d shift %d, fixed shift %d width %d, swap %d | wifi %d, heap %u\n",
+                "follow %d shift %d, fixed shift %d width %d, swap %d, %s | wifi %d, heap %u\n",
                 sleeper.asleep ? "BT asleep" : bt_ok ? "BT ok" : "BT FAILED", inputs.locked(now) ? "LOCKED" : "no lock", in().lock.period(), in().lock.rms(),
                 in().lock.count(), in().lock.restarts, in().lock.steps, btclk.spread() / 2, btclk.conflicts, in().high.value(now),
                 use_.room ? "following it" : "fixed", shutter.at, shutter.open, shutter.grids,
-                beacons, hci_errors, set_.follow, (int)set_.follow_shift, (int)set_.shift, (int)set_.width, set_.swap, WiFi.getMode() != WIFI_OFF, ESP.getFreeHeap());
+                beacons, hci_errors, set_.follow, (int)set_.follow_shift, (int)set_.shift, (int)set_.width, set_.swap, set_.flat ? "2D" : "3D", WiFi.getMode() != WIFI_OFF, ESP.getFreeHeap());
   Serial.printf("infrared %s, %s, shift %d us, frames %u, skipped %u\n", !ir_ok ? "FAILED" : ir_test ? "TEST" : ir_on ? "on" : "off",
                 ir.on() ? "sending" : "silent", (int)ir_shift, ir.frames, ir.skipped);
   static const char *const names[] = {"auto", "cable", "ir"};
@@ -434,16 +452,17 @@ static void handle_api() {
     if (web.hasArg("shift")) tuned_shift() = web.arg("shift").toInt();
     if (web.hasArg("follow")) set_.follow = !set_.follow;
     if (web.hasArg("width")) set_.width = web.arg("width").toInt();
-    if (web.hasArg("swap")) set_.swap = !set_.swap;
+    if (web.hasArg("swap")) swap();
+    if (web.hasArg("flat")) flat(!set_.flat);
     if (web.hasArg("off")) wifi_off_at = millis() + 500;
     else changed();
   }
-  char b[320];
+  char b[360];
   snprintf(b, sizeof(b), "{\"bt\":%s,\"locked\":%s,\"period\":%.3f,\"jitter\":%.1f,\"errors\":%u,\"shift\":%d,\"width\":%d,\"swap\":%s,"
-           "\"follow\":%s,\"following\":%s}",
+           "\"follow\":%s,\"following\":%s,\"flat\":%s}",
            bt_ok ? "true" : "false", inputs.locked(esp_timer_get_time()) ? "true" : "false", in().lock.period(), in().lock.rms(),
            hci_errors, (int)tuned_shift(), (int)(use_.room ? use_.width : set_.width), set_.swap ? "true" : "false",
-           set_.follow ? "true" : "false", use_.room ? "true" : "false");
+           set_.follow ? "true" : "false", use_.room ? "true" : "false", set_.flat ? "true" : "false");
   web.send(200, "application/json", b);
 }
 
@@ -475,7 +494,8 @@ static void command(String s) {
   else if (s.startsWith("shift ")) { tuned_shift() = s.substring(6).toInt(); changed(); }
   else if (s == "follow on" || s == "follow off") { set_.follow = s == "follow on"; changed(); }
   else if (s.startsWith("width ")) { set_.width = s.substring(6).toInt(); changed(); }
-  else if (s == "swap") { set_.swap = !set_.swap; changed(); }
+  else if (s == "swap") swap();
+  else if (s == "2d on" || s == "2d off") flat(s == "2d on");
   else if (s == "ir on" || s == "ir off") { ir_on = s == "ir on"; if (rx_loop) command("real"); ir_test = false; update_ir(); save_at = millis() + 3000; Serial.printf("infrared %s\n", ir_on ? "on" : "off"); }
   else if (s.startsWith("ir shift ")) { ir_shift = constrain((int)s.substring(9).toInt(), -8000, 8000); update_ir(); save_at = millis() + 3000; Serial.printf("infrared shift %d us\n", (int)ir_shift); }
   else if (s == "ir test") { ir_test = true; ir_test_from = esp_timer_get_time(); update_ir(); Serial.println("infrared test at 59.94 Hz, end it with ir on or ir off"); }
@@ -505,22 +525,20 @@ static void command(String s) {
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
   else if (s == "real") { light_test = false; if (light_self) { light_self = false; rx_from(LIGHT_PIN); } if (rx_loop) { rx_loop = source_.ir = false; ir_test = false; update_ir(); rx_from(LIGHT_PIN); light_.reset(); inputs.sending(esp_timer_get_time()); } lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
   else if (s == "status") status();
-  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, ir on|off, ir shift <us>, ir test, ir loop, source auto|cable|ir, light, pins, sleep <minutes>|now, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
+  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, 2d on|off, ir on|off, ir shift <us>, ir test, ir loop, source auto|cable|ir, light, pins, sleep <minutes>|now, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
 }
 
 static void jumpers() {
-  static const int pins[3] = {LATER_PIN, EARLIER_PIN, SWAP_PIN};
-  static uint32_t since[3], next[3];
+  static Stepper later, earlier; static Touch wire;
   uint32_t ms = millis();
-  for (int i = 0; i < 3; i++) {
-    if (digitalRead(pins[i])) { since[i] = 0; continue; }
-    if (!since[i]) { since[i] = ms ? ms : 1; next[i] = ms + 40; }
-    if (!next[i] || (int32_t)(ms - next[i]) < 0) continue;
-    sleeper.touch();
-    if (i == 2) { set_.swap = !set_.swap; next[i] = 0; }
-    else { tuned_shift() += i == 0 ? 250 : -250; next[i] = ms + 500; }
-    changed();
-  }
+  bool asleep = sleeper.asleep;
+  Stepper::Act l = later.step(ms, !digitalRead(LATER_PIN), asleep), e = earlier.step(ms, !digitalRead(EARLIER_PIN), asleep);
+  Touch::Act a = wire.step(ms, !digitalRead(SWAP_PIN), asleep);
+  if (l != Stepper::NONE || e != Stepper::NONE || a != Touch::NONE) sleeper.touch();
+  if (l == Stepper::STEP) { tuned_shift() += 250; changed(); }
+  if (e == Stepper::STEP) { tuned_shift() -= 250; changed(); }
+  if (a == Touch::SHORT) swap();
+  if (a == Touch::HOLD) flat(!set_.flat);
 }
 
 static void save() {
@@ -665,6 +683,7 @@ void loop() {
   }
   if ((int32_t)(ms - next_status) >= 0) { next_status = ms + 5000; status(); }
   if (light_test) light_loop(ms);
+  else if (answering && !lamp) { int v = answer(ms - answer_from, set_.flat); if (v < 0) answering = false; else digitalWrite(LED_PIN, v); }
   else if (sleeper.asleep) digitalWrite(LED_PIN, ms % 5000 < 60);
   else if (!lamp) digitalWrite(LED_PIN, !inputs.locked(now) ? (ms / 700) & 1 : inputs.carrying(now) ? (ms / 100) & 1 : HIGH);
   delay(1);

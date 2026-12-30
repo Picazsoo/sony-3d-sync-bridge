@@ -160,6 +160,8 @@ struct Settings {
   int32_t shift = 2500;      // the first lens opens this long after the rising edge
   int32_t width = 5000;      // each lens is open for this long
   bool swap = false;         // false = left lens first after the rising edge, as the HW40ES needs
+  bool flat = false;         // 2D: both lenses open together, for one eye's picture. Not kept in flash
+  bool other = false;        // 2D: the other eye's picture
   bool fresh = true;         // true = start a new, centred grid after every interruption (full lens time)
   bool follow = true;        // true = open time from the sync's high time, and follow_shift instead of shift
   int32_t follow_shift = 1360;   // same for every brightness. At the brightest, the middle is where 2500 + 5000 / 2 has it
@@ -228,7 +230,8 @@ class Shutter {
     if (w > wmax) w = wmax;
     // BT time at which the left lens opens. Exchanging the eyes moves everything by half a cycle; the beacon always
     // describes the left lens in the left fields.
-    double want = s.edge() + c.offset() + set.shift + (set.swap ? p / 2 : 0);
+    bool half = set.swap != (set.flat && set.other);
+    double want = s.edge() + c.offset() + set.shift + (half ? p / 2 : 0);
 
     if (pa_ == 0 || fabs(p - pa_) > 3.0 || (set.fresh && !on_)) {                   // first signal, or another video mode
       double room = set.room > w ? (set.room < wmax ? set.room : wmax) : w;
@@ -258,6 +261,7 @@ class Shutter {
     Beacon b = stamp(now, c);
     b.lo = (uint16_t)lround(lo); b.lc = (uint16_t)lround(lo + open);
     b.ro = (uint16_t)lround(ro); b.rc = (uint16_t)lround(ro + open);
+    if (set.flat) { b.ro = b.lo; b.rc = b.lc; }
     return b;
   }
 
