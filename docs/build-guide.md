@@ -140,13 +140,27 @@ desk: see [check the timing without the projector](#check-the-timing-without-the
 3. Wait until the LED on GPIO2 stays on (or `status` says `LOCKED`), then press the glasses' button briefly near the board. The first time, hold
    it until their LED flashes.
 4. After restarting the ESP32, press the glasses' button briefly again. If they turn clear and do not flicker, that press
-   switched them off: press once more. Pauses and menus need no press.
+   switched them off: press once more. Pauses and menus need no press, unless they last longer than 5 minutes.
 
-If the board has an LED on GPIO2: on = locked to the projector, slow blink = no 3D signal. Without a signal both
-lenses stay open.
+If the board has an LED on GPIO2: on = locked to the projector, slow blink = no 3D signal, one short flash
+every 5 seconds = asleep. Without a signal both lenses stay open.
 
 More glasses can join the same way. The timing is a broadcast, not a connection, so the ESP32 sets no limit on
 their number. Two pairs have been used; whether both were on at the same moment is not recorded.
+
+### Saving the glasses' batteries
+
+> [!NOTE]
+> New, tested on a PC only: not yet on an ESP32 or with real glasses.
+
+The ESP32 used to tell the glasses "2D, both lenses open" for as long as it had power, and that can keep them switched on. After **5 minutes without a 3D
+signal** it now stops all Bluetooth, so that the glasses can switch themselves off. Samsung's manual for the SSG-5100GB says that they do so after several seconds
+without a signal, and gives 150 hours of use per battery. For the TDG-BT400A no such statement was found that is surely about this model.
+
+- Asleep, the LED on GPIO2 gives **one short flash every 5 seconds**.
+- When 3D returns, by cable or photodiode, the ESP32 starts Bluetooth again by itself. That should take about 4 seconds. **Then press the glasses' button briefly**, as after a restart.
+- Touching GPIO4, 25 or 32 to GND, or any serial command except `status`, also wakes it.
+- `sleep 10` changes the time to 10 minutes, `sleep 0` turns it off, `sleep now` tries it at once. It never sleeps while 3D runs, during a test or with Wi-Fi on.
 
 ### Adjusting
 
@@ -252,6 +266,7 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 
 ## Not tested yet
 
+- [Stopping Bluetooth](#saving-the-glasses-batteries) after 5 minutes without 3D: on an ESP32 at all, whether the glasses then switch off, and whether they need a press afterwards
 - The cable with the newest firmware, the one with the photodiode input. The cable results are from the version before; on a PC both behave the same
 - Plugging the cable in and out during a film with the [photodiode](#optional-a-photodiode-instead-of-the-cable-or-next-to-it) fitted, using a remote control during a film, and how
   long a lead the photodiode can have

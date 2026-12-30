@@ -17,7 +17,9 @@
 // through the glasses the left eye sees it and the right eye does not. "lamp <us>" moves the flash, "gap" interrupts the
 // signal for 3 s. "real" ends it. Not kept in flash.
 // LED (GPIO2): on = locked to the projector, slow blink = no 3D signal (lenses stay open), fast flicker = signal lost, going on
-// without it for a moment.
+// without it for a moment, one short flash every 5 s = asleep.
+// After 5 minutes without a signal, test, command or button the bridge stops all Bluetooth, so that the glasses can switch themselves
+// off. A signal, a button or any command but "status" starts it again. "sleep <minutes>" sets the time, 0 = never; "sleep now" tries it.
 // Without the cable the projector sends its own infrared, and a photodiode can take the timing from that: BPW34 cathode -> 3V3,
 // anode -> GPIO33 and 10 kOhm to GND. It is optional, as is the cable: "source auto" (default) uses the cable while it carries a sync, else the photodiode;
 // "source cable" or "source ir" fixes it. Our own infrared output is silent while the photodiode is in use. "ir loop" feeds our codes
@@ -44,6 +46,7 @@
 #include "ir_in.h"
 #include "ir_out.h"
 #include "page.h"
+#include "sleep.h"
 #include "sync_lock.h"
 
 extern "C" bool btInUse() { return true; }      // keep the controller's memory
@@ -322,6 +325,10 @@ static Preferences prefs;
 static uint32_t save_at = 0, beacons = 0;
 static double seen_period = 0;                          // last projector signal, kept in flash for reading later
 static bool bt_ok = false;
+static Sleeper sleeper;
+// Turning the broadcast off makes the controller crash, so the bridge restarts and leaves Bluetooth off. This word survives a restart.
+static const uint32_t STAY_ASLEEP = 0x51EE9A5E;
+RTC_NOINIT_ATTR static uint32_t after_restart;
 static int sim_hz = 60, lamp_at = 0;
 static bool lamp = false;
 static uint32_t gap_end = 0;
@@ -396,7 +403,7 @@ static void status() {
   Serial.printf("%s | %s, period %.3f us, jitter %.1f us, edges %d, relocks %d, steps %d | clock +-%.0f us, conflicts %d | "
                 "sync high %.0f us, %s, left opens at %.0f for %.0f us, grids %d | beacons %u, errors %u | "
                 "follow %d shift %d, fixed shift %d width %d, swap %d | wifi %d, heap %u\n",
-                bt_ok ? "BT ok" : "BT FAILED", inputs.locked(now) ? "LOCKED" : "no lock", in().lock.period(), in().lock.rms(),
+                sleeper.asleep ? "BT asleep" : bt_ok ? "BT ok" : "BT FAILED", inputs.locked(now) ? "LOCKED" : "no lock", in().lock.period(), in().lock.rms(),
                 in().lock.count(), in().lock.restarts, in().lock.steps, btclk.spread() / 2, btclk.conflicts, in().high.value(now),
                 use_.room ? "following it" : "fixed", shutter.at, shutter.open, shutter.grids,
                 beacons, hci_errors, set_.follow, (int)set_.follow_shift, (int)set_.shift, (int)set_.width, set_.swap, WiFi.getMode() != WIFI_OFF, ESP.getFreeHeap());
@@ -459,7 +466,13 @@ static void wifi(bool on) {
 
 static void command(String s) {
   s.trim();
-  if (s.startsWith("shift ")) { tuned_shift() = s.substring(6).toInt(); changed(); }
+  if (s != "status") sleeper.touch();
+  if (s == "sleep now") { sleeper.now(); Serial.println("sleep now, unless there is a signal, a test or Wi-Fi"); }
+  else if (s.startsWith("sleep ") && isdigit(s[6])) {
+    sleeper.minutes = constrain((int)s.substring(6).toInt(), 0, Sleeper::MOST); save_at = millis() + 3000;
+    Serial.printf(sleeper.minutes ? "sleep after %d minutes without a signal\n" : "never sleep\n", sleeper.minutes);
+  }
+  else if (s.startsWith("shift ")) { tuned_shift() = s.substring(6).toInt(); changed(); }
   else if (s == "follow on" || s == "follow off") { set_.follow = s == "follow on"; changed(); }
   else if (s.startsWith("width ")) { set_.width = s.substring(6).toInt(); changed(); }
   else if (s == "swap") { set_.swap = !set_.swap; changed(); }
@@ -492,7 +505,7 @@ static void command(String s) {
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
   else if (s == "real") { light_test = false; if (light_self) { light_self = false; rx_from(LIGHT_PIN); } if (rx_loop) { rx_loop = source_.ir = false; ir_test = false; update_ir(); rx_from(LIGHT_PIN); light_.reset(); inputs.sending(esp_timer_get_time()); } lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
   else if (s == "status") status();
-  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, ir on|off, ir shift <us>, ir test, ir loop, source auto|cable|ir, light, pins, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
+  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, ir on|off, ir shift <us>, ir test, ir loop, source auto|cable|ir, light, pins, sleep <minutes>|now, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
 }
 
 static void jumpers() {
@@ -503,13 +516,45 @@ static void jumpers() {
     if (digitalRead(pins[i])) { since[i] = 0; continue; }
     if (!since[i]) { since[i] = ms ? ms : 1; next[i] = ms + 40; }
     if (!next[i] || (int32_t)(ms - next[i]) < 0) continue;
+    sleeper.touch();
     if (i == 2) { set_.swap = !set_.swap; next[i] = 0; }
     else { tuned_shift() += i == 0 ? 250 : -250; next[i] = ms + 500; }
     changed();
   }
 }
 
+static void save() {
+  save_at = 0;
+  prefs.putInt("shift", set_.shift); prefs.putInt("width", set_.width); prefs.putBool("swap", set_.swap);
+  prefs.putBool("follow", set_.follow); prefs.putInt("fshift", set_.follow_shift);
+  prefs.putBool("ir", ir_on); prefs.putInt("irshift", ir_shift);
+  prefs.putInt("source", source_.mode);
+  prefs.putBool("diode", inputs.fitted);
+  prefs.putInt("sleep", sleeper.minutes);
+  Serial.println("saved");
+}
+
+static void sleep_or_wake(uint32_t ms) {
+  bool busy = wifi_on || light_test || lamp || rx_loop || ir_test || sync_pin == SIM_PIN;
+  Sleeper::Act a = sleeper.step(ms, inputs.locked(esp_timer_get_time()), busy);
+  if (a == Sleeper::SLEEP) {
+    if (save_at) save();
+    Serial.println("no 3D signal: Bluetooth off until it returns"); Serial.flush();
+    after_restart = STAY_ASLEEP;
+    ESP.restart();
+  }
+  if (a == Sleeper::WAKE) {
+    int64_t t = esp_timer_get_time();
+    hci_errors = 0; train_ended = false;
+    bt_ok = bt_start();
+    Serial.printf("awake, Bluetooth %s after %d ms\n", bt_ok ? "on" : "FAILED", (int)((esp_timer_get_time() - t) / 1000));
+    if (!bt_ok) { Serial.flush(); ESP.restart(); }        // starts awake
+  }
+}
+
 void setup() {
+  sleeper.asleep = esp_reset_reason() == ESP_RST_SW && after_restart == STAY_ASLEEP;
+  after_restart = 0;
   digitalWrite(IR_PIN, LOW); pinMode(IR_PIN, OUTPUT); digitalWrite(IR_PIN, LOW);     // infrared LEDs off before anything else
   Serial.begin(115200);
   events = xQueueCreate(16, sizeof(Event));
@@ -528,9 +573,10 @@ void setup() {
   ir_shift = prefs.getInt("irshift", ir_shift);
   inputs.fitted = prefs.getBool("diode", false);
   source_.mode = (Source::Mode)constrain(prefs.getInt("source", Source::AUTO), 0, 2);
+  sleeper.minutes = constrain(prefs.getInt("sleep", sleeper.minutes), 0, Sleeper::MOST);
   ir_ok = ir_start();
   rx_ok = rx_start();
-  bt_ok = bt_start();
+  if (!sleeper.asleep) bt_ok = bt_start();
   use_pin(SYNC_PIN);
   web.on("/", HTTP_GET, []() { wifi_used = millis(); web.send_P(200, "text/html", PAGE); });
   web.on("/api", handle_api);
@@ -569,6 +615,8 @@ void loop() {
   }
   if (inputs.step(now, sync_pin == SIM_PIN)) Serial.printf("source: %s\n", source_.ir ? "infrared" : "cable");
 
+  sleep_or_wake(ms);
+  if (!bt_ok) next_clock = next_beacon = ms;             // they would be too old after weeks asleep
   if (bt_ok && (int32_t)(ms - next_clock) >= 0) {        // uneven spacing, so the readings fall on all phases
     next_clock = ms + 60 + random(20);
     delayMicroseconds(random(1000));
@@ -610,21 +658,14 @@ void loop() {
     if (c == '\n' || c == '\r') { if (line.length()) command(line); line = ""; }
     else if (line.length() < 40) line += c;
   }
-  if (save_at && (int32_t)(ms - save_at) >= 0) {
-    save_at = 0;
-    prefs.putInt("shift", set_.shift); prefs.putInt("width", set_.width); prefs.putBool("swap", set_.swap);
-    prefs.putBool("follow", set_.follow); prefs.putInt("fshift", set_.follow_shift);
-    prefs.putBool("ir", ir_on); prefs.putInt("irshift", ir_shift);
-    prefs.putInt("source", source_.mode);
-    prefs.putBool("diode", inputs.fitted);
-    Serial.println("saved");
-  }
+  if (save_at && (int32_t)(ms - save_at) >= 0) save();
   if (sync_pin == SYNC_PIN && inputs.locked(now) && in().lock.count() == SyncLock::N && fabs(in().lock.period() - seen_period) > 5) {
     seen_period = in().lock.period();
     prefs.putDouble("period", seen_period);
   }
   if ((int32_t)(ms - next_status) >= 0) { next_status = ms + 5000; status(); }
   if (light_test) light_loop(ms);
+  else if (sleeper.asleep) digitalWrite(LED_PIN, ms % 5000 < 60);
   else if (!lamp) digitalWrite(LED_PIN, !inputs.locked(now) ? (ms / 700) & 1 : inputs.carrying(now) ? (ms / 100) & 1 : HIGH);
   delay(1);
 }
