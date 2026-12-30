@@ -83,7 +83,8 @@ same after several restarts, and the glasses synced quickly after each. So the p
 first; the default is now `swap 0` and it is saved on our board. Not looked at on the projector since. A board that has a swap setting saved keeps it: use GPIO4 or `swap` once.
 
 **Following the Bri'ness menu, 2026-12-30:** the firmware with `follow on` was tried on the HW40ES and reported to work perfectly, with no timing
-adjustment. Which glasses, settings and content were used is not recorded.
+adjustment, with about 30 minutes of a 3D Blu-ray. Which glasses and settings were used is not recorded. Nor is it known whether the bridge followed the
+menu or fell back to the fixed 5 ms with that film, because the high time at 24p has not been measured.
 
 1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.
 2. Depth inside out: touch GPIO4 to GND once (swaps the eyes).

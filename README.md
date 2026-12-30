@@ -67,7 +67,7 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 | Part | State |
 |---|---|
 | Bluetooth glasses with a 3D Blu-ray | works. Tested with two pairs of SSG-5100GB on one D1 mini style ESP32 board (ESP32-D0WD-V3) |
-| Following the projector's 3D Glasses Bri'ness menu | tried on the HW40ES on 2026-12-30 and reported to work perfectly with no timing adjustment. `follow off` gives the earlier fixed 5 ms |
+| Following the projector's 3D Glasses Bri'ness menu | tried on the HW40ES on 2026-12-30 with about 30 minutes of a 3D Blu-ray, reported to work perfectly with no timing adjustment. `follow off` gives the earlier fixed 5 ms |
 | Projector sync port | pinout, voltages and waveform measured on one HW40ES, at all five Bri'ness settings with 60 Hz content |
 | Left/right order | was inside out every time, so the default was exchanged. The new default has not been looked at on the projector yet; one touch of a wire swaps it |
 | Watchdog that restarts a hung board | compiles, not tried on a board yet |

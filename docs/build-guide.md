@@ -176,7 +176,8 @@ so looking through them is the only way to check.
    last 512 of them. That averages out the projector's jitter and gives the period to well under 1 ppm.
 2. **Lens timing.** Each lens is open as long as the projector's **3D Glasses Bri'ness** menu says: the sync's high time plus 10 us, 7.28 ms at
    max and 3.12 ms at min. One lens opens 1.36 ms after the rising edge and the other half a cycle later. A menu change moves the edges once; the
-   lock follows that within four cycles. Tried on the HW40ES on 2026-12-30, it was reported to work perfectly with no adjustment. With `follow off`, or
+   lock follows that within four cycles. Tried on the HW40ES on 2026-12-30 with about 30 minutes of
+   a 3D Blu-ray, it was reported to work perfectly with no adjustment. With `follow off`, or
    when the high time makes no sense, it is the earlier fixed timing: open 2.5 ms after the edge, for 5 ms. Swapping the eyes moves both by half a cycle.
 3. **Bluetooth out.** The ESP32 poses as a 3D display (Bluetooth 3D Synchronization Profile). Every 80 ms it
    broadcasts a 17-byte beacon: a reference instant on the Bluetooth clock, the four lens times and the period. The
@@ -207,7 +208,7 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 ## Not tested yet
 
 - The final left/right order at the projector. If the depth is inside out, touch GPIO4 to GND once
-- A whole film, to see that the picture stays steady (simulated for one hour)
+- A whole film, to see that the picture stays steady (30 minutes watched, one hour simulated)
 - Two pairs at the same moment, and the Sony TDG-BT500A
 - The port's waveform with film content, so how long the signal is high then. The bridge measured its rate, 47.95 Hz, but the
   recordings are from a 60 Hz side-by-side picture
