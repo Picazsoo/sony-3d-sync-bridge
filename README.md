@@ -88,6 +88,7 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 - `firmware/bridge/` the bridge (PlatformIO). `run_host_test.sh` tests its timing on Linux or WSL
 - `firmware/sync_capture_mpy/` MicroPython recorder for the sync pin, and the PC tool that analyses it
 - `firmware/ir_capture_mpy/` MicroPython recorder for the projector's own infrared signal, with a photodiode, and its PC tool
+- `firmware/ir_sync_offset_mpy/` compares the projector's own infrared with the sync pin, to time the bridge's infrared output
 - `firmware/sync_capture/` an earlier recorder, never compiled or used
 - `hardware/bridge-pcb/` the factory-made board
 - `tools/glasses_test/` visible test patterns for glasses, without the projector
