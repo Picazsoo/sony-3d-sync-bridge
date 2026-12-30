@@ -74,7 +74,7 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 | Two pairs at the same moment, a whole film, other glasses, other projectors | not confirmed |
 | Wi-Fi tuning page | written, not tried |
 | [Factory-made board](hardware/bridge-pcb) | designed, **not built or tested** |
-| Infrared output for Sony's own glasses | no firmware for it |
+| Infrared output for Sony's own glasses, together with Bluetooth | firmware written and tested on a PC against recordings of the projector's own infrared. **Not tried on a board or with glasses yet** |
 
 ## What is where
 

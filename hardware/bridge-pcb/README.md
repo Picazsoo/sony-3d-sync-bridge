@@ -20,7 +20,7 @@ The wiring to the ESP32 is the same as on the breadboard (sync on GPIO27 through
 
 Rev 2 (2026-12-26) added the fuse and the test pads. Rev 3 (2026-12-26) added the infrared sender and receiver in a new 12 mm strip along the top; the rev 2 part moved down unchanged. Rev 2 is git tag `pcb-rev2`.
 
-Infrared notes: the firmware has no infrared code yet. C7 passes only pulses to the LED switch, so a stuck pin cannot leave the LEDs on. The receiver takes raw light pulses, not a 38 kHz remote-control carrier. It also sees the board's own LEDs. The projector's built-in emitter has twelve LEDs, so expect less range.
+Infrared notes: the firmware sends infrared codes on GPIO26, but that has not been tried on any board yet. C7 passes only pulses to the LED switch, so a stuck pin cannot leave the LEDs on. The receiver takes raw light pulses, not a 38 kHz remote-control carrier. It also sees the board's own LEDs. The projector's built-in emitter has twelve LEDs, so expect less range.
 
 ## Ordering
 

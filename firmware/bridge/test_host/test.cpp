@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <string>
 #include "sync_lock.h"
+#include "ir_out.h"
 
 static double rnd() { return rand() / (RAND_MAX + 1.0); }
 static int failures = 0;
@@ -136,6 +137,165 @@ static void follow(const char *name, double period, std::vector<Part> parts, dou
   delete s;
 }
 
+// ---------------------------------------------------------------- infrared
+struct Pulse { double t, w; };
+struct Code { double t; char eye; bool open; };
+
+// Same rules as firmware/ir_capture_mpy/ir_tool.py: only the times between rising edges count, and strong light merges pulses.
+static std::vector<Code> decode(const std::vector<Pulse> &p, int *rest = nullptr) {
+  static const struct { int gap; char eye; bool open; } codes[] = {{220, 'L', true}, {140, 'L', false}, {380, 'R', true}, {300, 'R', false}};
+  std::vector<Code> out; size_t i = 0; int left = 0;
+  while (i < p.size()) {
+    double gap = -1; int used = 0;
+    if (i + 4 < p.size() && fabs(p[i + 1].t - p[i].t - 40) <= 9 && fabs(p[i + 2].t - p[i + 1].t - 40) <= 9 && fabs(p[i + 4].t - p[i + 3].t - 40) <= 9) { gap = p[i + 3].t - p[i + 2].t - 20; used = 5; }
+    else if (i + 1 < p.size() && p[i].w >= 90 && p[i + 1].w >= 55) { gap = p[i + 1].t - p[i].t - 100; used = 2; }
+    bool ok = false;
+    for (auto &c : codes) if (used && fabs(c.gap - gap) <= 35) { out.push_back({p[i].t, c.eye, c.open}); i += used; ok = true; break; }
+    if (!ok) { left++; i++; }
+  }
+  if (rest) *rest = left;
+  return out;
+}
+static double median(std::vector<double> v) { if (v.empty()) return -1; std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end()); return v[v.size() / 2]; }
+struct IrTimes { double open[2], dark[2], cycle; };        // left, right; from close L to open R and from close R to open L
+static IrTimes ir_times(const std::vector<Code> &c) {
+  std::vector<double> o[2], d[2], cy; double lastL = -1;
+  for (size_t i = 0; i < c.size(); i++) {
+    if (c[i].open && c[i].eye == 'L') { if (lastL >= 0 && c[i].t - lastL < 45000) cy.push_back(c[i].t - lastL); lastL = c[i].t; }
+    if (i + 1 >= c.size()) break;
+    int e = c[i].eye == 'R'; double dt = c[i + 1].t - c[i].t;
+    if (c[i].open && !c[i + 1].open && c[i].eye == c[i + 1].eye) o[e].push_back(dt);
+    if (!c[i].open && c[i + 1].open && c[i].eye != c[i + 1].eye) d[e].push_back(dt);
+  }
+  return {{median(o[0]), median(o[1])}, {median(d[0]), median(d[1])}, median(cy)};
+}
+
+// Plays the timer interrupt and the RMT unit: the interrupt comes 2 to 15 us late, now and then 300 us.
+struct IrBench {
+  IrSender ir; std::vector<Pulse> out; double wake = 0, last_end = 0; int overlaps = 0, late = 0;
+  void run(double t) {
+    while (wake <= t) {
+      double at = wake + 2 + 13 * rnd() + (rnd() < 0.01 ? 300 : 0);
+      IrSender::Todo d = ir.due((int64_t)at);
+      if (d.send) {
+        double x = (double)d.start; if (x < at + 5) late++;
+        if (at < last_end) overlaps++;
+        for (int i = 0; i < IrFrame::PULSES; i++) {
+          uint32_t v = d.send->item[i]; if (i) x += v & 0x7FFF;
+          if (i && !(v & 0x7FFF)) overlaps++;              // a zero would end the list early
+          if ((v & 0x8000) || !(v >> 31)) overlaps++;
+          out.push_back({x, (double)(v >> 16 & 0x7FFF)}); x += v >> 16 & 0x7FFF;
+        }
+        if (d.send->item[IrFrame::PULSES]) overlaps++;
+        last_end = x;
+      }
+      wake = std::max((double)d.wake, at + 20);
+    }
+  }
+};
+
+static bool sound(const std::vector<Pulse> &p, const std::vector<Code> &c, int rest) {    // whole codes only, in the right order, apart from each other
+  bool ok = !rest && c.size() * 5 == p.size();
+  for (size_t i = 0; i + 1 < c.size(); i++) {
+    if (c[i + 1].t - c[i].t < 400) ok = false;
+    if (c[i + 1].t - c[i].t < 12000 && (c[i].open ? c[i + 1].open || c[i].eye != c[i + 1].eye : !c[i + 1].open || c[i].eye == c[i + 1].eye)) ok = false;
+  }
+  for (auto &x : p) if (x.w != 20) ok = false;
+  return ok;
+}
+
+// The sync as the projector sends it, through lock, high time and infrared output, for 20 s.
+static std::vector<Code> ir_run(const char *name, double period, double high, bool swap, int shift, double want_open, bool follow = true, int width = 5000) {
+  srand(5);
+  SyncLock *s = new SyncLock; HighTime h; IrBench b; Settings set; set.swap = swap; set.follow = follow; set.width = width;
+  double rise = 5000, fall = -1, plan = 0; std::vector<double> rises;
+  for (double t = 0; t < 20e6; t += 50) {
+    if (rise <= t) { double e = rise + 4 * rnd(); s->rising((int64_t)e); h.edge((int64_t)e, true); rises.push_back(rise + 2); fall = rise + high; rise += period; }
+    if (fall >= 0 && fall <= t) { h.edge((int64_t)(fall + 4 * rnd()), false); fall = -1; }
+    if (t >= plan) {
+      plan = t + 40000 + 3000 * rnd(); int64_t now = (int64_t)t; IrFrame f; bool lock = s->locked(now);
+      Settings u = lens_times(set, lock ? h.value(now) : 0, lock ? s->period() : 16683.5);
+      if (lock) f.make(s->edge(), s->period(), u.width, shift, u.swap, s->last() + 500000);
+      if (f.on || b.ir.on()) b.ir.put(f);
+    }
+    b.run(t);
+  }
+  int rest; std::vector<Code> c = decode(b.out, &rest); IrTimes m = ir_times(c);
+  double worst = 0; char first = swap ? 'R' : 'L'; size_t k = 0; int opens = 0;
+  for (auto &x : c) if (x.open && x.eye == first && x.t < rises.back() + shift + period / 2) {     // the last frame may run past the last edge
+    while (k + 1 < rises.size() && fabs(rises[k + 1] + shift - x.t) < fabs(rises[k] + shift - x.t)) k++;
+    worst = std::max(worst, fabs(rises[k] + shift - x.t)); opens++;
+  }
+  CHECK(sound(b.out, c, rest) && !b.overlaps && !b.late, "%s: %d codes, all whole and in order", name, (int)c.size());
+  CHECK(opens > 18e6 / period - 5 && worst < 8 && !b.ir.skipped, "  %d frames, %d skipped, first eye %c opens within %.1f us of its time", opens, (int)b.ir.skipped, first, worst);
+  CHECK(fabs(m.open[0] - want_open) < 8 && fabs(m.open[1] - want_open) < 8 && fabs(m.cycle - period) < 2, "  open L %.0f, R %.0f us, dark %.0f and %.0f us, cycle %.0f us", m.open[0], m.open[1], m.dark[0], m.dark[1], m.cycle);
+  delete s;
+  return c;
+}
+
+static void infrared() {
+  puts("infrared output");
+  ir_run("max", 16683.522, 7273, false, 0, 7283); ir_run("min", 16683.522, 3113, false, 0, 3123);
+  ir_run("max, eyes swapped", 16683.522, 7273, true, 0, 7283);
+  ir_run("shift +2000", 16683.522, 5840, false, 2000, 5850); ir_run("shift -3000", 16683.522, 5840, false, -3000, 5850);
+  ir_run("shift 8000", 16683.522, 7273, true, 8000, 7283);
+  ir_run("film, 48 Hz pairs", 20854.2, 9083, false, 0, 9093); ir_run("film, darkest, swapped", 20854.2, 3893, true, 0, 3903);
+  ir_run("fixed 5 ms", 16683.522, 7273, false, 0, 5000, false); ir_run("fixed, set far too long", 16683.522, 7273, false, 0, 16683.522 / 2 - 640, false, 15000);
+  {
+    IrFrame f; bool none = !f.make(0, 16683.5, 500, 0, false, 1) && !f.on && !f.make(0, 0, 5000, 0, false, 1) && !f.make(0, NAN, 5000, 0, false, 1);
+    CHECK(none, "lens time too short for the codes, or no cycle: nothing is sent");
+    bool fits = true;
+    for (double p : {16683.5, 20854.2, 41708.3}) for (int w = 940; w < 15000; w += 7) for (int sw = 0; sw < 2; sw++) {
+      IrFrame g; if (!g.make(1000, p, w, 0, sw, 1)) { fits = false; continue; }
+      double q = g.period / 65536.0, sum = 0;
+      for (int i = 0; i < 20; i++) { int low = g.item[i] & 0x7FFF; if (i && low < 20) fits = false; if (i && i % 5 == 0 && low < IrFrame::PAUSE - 1) fits = false; sum += (i ? low : 0) + 20; }
+      if (fabs(sum - g.length) > 0.1 || g.lead < 150 || g.length + IrFrame::PAUSE > q - g.lead) fits = false;
+    }
+    CHECK(fits, "every lens time from 0.94 to 15 ms: codes at least 0.1 ms apart, next frame handed over after the last one ended");
+  }
+  {                                                        // signal lost, back at another phase, menu changed
+    srand(9); SyncLock *s = new SyncLock; HighTime h; IrBench b; Settings set; double rise = 5000, fall = -1, plan = 0; double high = 7273; int stage = 0; const double p = 16683.522;
+    for (double t = 0; t < 40e6; t += 50) {
+      if (stage == 0 && t > 10e6) { stage = 1; high = 5840; rise += 1302; }
+      if (stage == 1 && t > 15e6) { stage = 2; high = 7273; rise -= 1302; }
+      if (stage == 2 && t > 20e6) { stage = 3; rise = 26e6 + 777; fall = -1; }
+      if (rise <= t) { s->rising((int64_t)rise); h.edge((int64_t)rise, true); fall = rise + high; rise += p; }
+      if (fall >= 0 && fall <= t) { h.edge((int64_t)fall, false); fall = -1; }
+      if (t >= plan) {
+        plan = t + 40000; int64_t now = (int64_t)t; IrFrame f; bool lock = s->locked(now);
+        Settings u = lens_times(set, lock ? h.value(now) : 0, lock ? s->period() : 16683.5);
+        if (lock) f.make(s->edge(), s->period(), u.width, 0, u.swap, s->last() + 500000);
+        if (f.on || b.ir.on()) b.ir.put(f);
+      }
+      b.run(t);
+    }
+    int rest; std::vector<Code> c = decode(b.out, &rest); double silent_from = 0, back = 1e12; int early = 0; double longest = 0;
+    for (auto &x : c) { if (x.t < 5000 + 59 * p) early++; if (x.t < 24e6) silent_from = std::max(silent_from, x.t); else back = std::min(back, x.t); }
+    for (size_t i = 0; i + 1 < c.size(); i++) if (c[i + 1].t < 20e6 && c[i].open) longest = std::max(longest, c[i + 1].t - c[i].t);
+    CHECK(sound(b.out, c, rest) && !b.overlaps && !b.late, "menu changes and a lost signal: %d codes, all whole and in order", (int)c.size());
+    CHECK(!early && silent_from < 20.55e6 && back > 26.9e6 && back < 27.3e6, "  silent until locked, %.2f s after the signal ends, back after %.2f s", silent_from / 1e6 - 20, back / 1e6 - 26);
+    CHECK(longest < 12000, "  no lens left open for longer than %.0f us at a menu change", longest);
+    delete s;
+  }
+  {                                                        // the main loop hangs
+    IrBench b; IrFrame f; f.make(1000, 16683.5, 7283, 0, false, 500000); b.ir.put(f); b.run(5e6);
+    CHECK(b.out.size() > 100 && b.out.back().t < 520000, "main loop stuck: last pulse after %.2f s", b.out.back().t / 1e6);
+  }
+}
+
+static void against_recording(const char *path, double high) {      // the projector's own infrared at this brightness
+  FILE *f = fopen(path, "rb"); if (!f) { CHECK(false, "cannot open %s", path); return; }
+  std::vector<uint32_t> w(4000); w.resize(fread(w.data(), 4, 4000, f)); fclose(f);
+  std::vector<Pulse> p; int64_t t = 0, prev = w[0] >> 1;
+  for (size_t k = 1; k < w.size(); k++) { int64_t x = w[k] >> 1; t += (x - prev) & 0x3FFFFFFF; prev = x; if (w[k] & 1) p.push_back({(double)t, 0}); else if (!p.empty()) p.back().w = t - p.back().t; }
+  IrTimes real = ir_times(decode(p));
+  std::string name = std::string(path).substr(std::string(path).find_last_of('/') + 1);
+  IrTimes ours = ir_times(ir_run(("as " + name).c_str(), 16683.522, high, false, 0, high + 10));
+  double worst = fabs(real.cycle - ours.cycle);
+  for (int i = 0; i < 2; i++) worst = std::max(worst, std::max(fabs(real.open[i] - ours.open[i]), fabs(real.dark[i] - ours.dark[i])));
+  CHECK(worst < 15, "  projector: open L %.0f, R %.0f us, dark %.0f and %.0f us. Largest difference %.0f us", real.open[0], real.open[1], real.dark[0], real.dark[1], worst);
+}
+
 int main(int argc, char **argv) {
   std::vector<Part> down = {{7273, 0, 7283}, {5840, 0, 5850}, {4670, 0, 4680}, {3763, 0, 3773}, {3113, 0, 3123}};
   follow("Bri'ness max to min, falling edge moves", 16683.522, down);
@@ -157,7 +317,13 @@ int main(int argc, char **argv) {
   run("60 Hz pairs, interrupted every 40 s", 16683.522, 1, 1, false, 2500, true);
   run("48 Hz pairs, interrupted every 40 s, new grid each time", 20854.2, 1, 1, true, 2500, true, true);
   run("24 Hz pairs (announced at double rate)", 41708.3, 0, 0.2, false, 1000);
+  infrared();
   for (int a = 1; a < argc; a++) {
+    if (const char *ir = strstr(argv[a], "/ir0")) {        // infrared recordings, brightest to darkest; 2 and 3 are the same setting
+      static const double highs[] = {7273, 5840, 5840, 4670, 3763, 3113};
+      int n = atoi(ir + 3); if (n >= 1 && n <= 6) against_recording(argv[a], highs[n - 1]); else CHECK(false, "unknown recording %s", argv[a]);
+      continue;
+    }
     FILE *f = fopen(argv[a], "rb"); if (!f) { CHECK(false, "cannot open %s", argv[a]); continue; }
     std::vector<uint32_t> w(4000); w.resize(fread(w.data(), 4, 4000, f)); fclose(f);
     SyncLock *s = new SyncLock; HighTime h; double high = 0; std::string highs; int64_t t = 0, prev = w[0] >> 1; int lock_at = -1, i = 0, lost = 0; double worst = 0;

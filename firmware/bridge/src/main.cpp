@@ -17,7 +17,9 @@
 // through the glasses the left eye sees it and the right eye does not. "lamp <us>" moves the flash, "gap" interrupts the
 // signal for 3 s. "real" ends it. Not kept in flash.
 // LED (GPIO2): on = locked to the projector, slow blink = no 3D signal (lenses stay open).
-// GPIO26 is left free for an IR LED driver for the Sony IR glasses.
+// GPIO26 sends Sony's infrared codes at the same time, for infrared glasses: high = LEDs on, through a transistor (never an LED
+// straight on the pin). Commands: ir on|off, ir shift <us> (own shift, 0 = the lens opens at the sync's rising edge, a guess that
+// has not been compared with the projector), ir test (codes at 59.94 Hz without a projector, until "ir on", "ir off" or restart).
 //
 // The Bluetooth sequence follows the 3D Synchronization Profile and what
 // https://github.com/retrorepair/MiSTer-3D-Shutter-Glasses (GPL-2.0-or-later) found out about real glasses. The command
@@ -30,13 +32,17 @@
 #include "esp_timer.h"
 #include "driver/gpio.h"
 #include "driver/ledc.h"
+#include "driver/rmt.h"
+#include "driver/timer.h"
+#include "soc/rmt_struct.h"
+#include "ir_out.h"
 #include "page.h"
 #include "sync_lock.h"
 
 extern "C" bool btInUse() { return true; }      // keep the controller's memory
 
 static const int SYNC_PIN = 27, SIM_PIN = 14, LED_PIN = 2;
-static const int LATER_PIN = 25, EARLIER_PIN = 32, SWAP_PIN = 4;
+static const int LATER_PIN = 25, EARLIER_PIN = 32, SWAP_PIN = 4, IR_PIN = 26;
 
 // ---------------------------------------------------------------- sync input
 static volatile int64_t edges[64];
@@ -48,6 +54,42 @@ static void IRAM_ATTR on_edge() {                       // time << 1 | new level
   int64_t t = esp_timer_get_time();
   edges[edge_head % 64] = t << 1 | (REG_READ(GPIO_IN_REG) >> sync_pin & 1);     // pins below 32; safe while flash is being written
   edge_head = edge_head + 1;
+}
+
+// ---------------------------------------------------------------- infrared output
+static const rmt_channel_t IR_CH = RMT_CHANNEL_0;
+static IrSender ir;
+static bool ir_on = true, ir_test = false, ir_ok = false;
+static int32_t ir_shift = 0;
+static int64_t ir_test_from = 0;
+
+// Runs on the main loop's core, so the Bluetooth controller on the other one is not held up. Takes a few us per cycle.
+static bool IRAM_ATTR on_ir_timer(void *) {
+  IrSender::Todo d = ir.due(esp_timer_get_time());
+  if (d.send) {
+    for (int i = 1; i <= IrFrame::PULSES; i++) RMTMEM.chan[IR_CH].data32[i].val = d.send->item[i];
+    RMT.conf_ch[IR_CH].conf1.mem_rd_rst = 1;
+    RMT.conf_ch[IR_CH].conf1.mem_rd_rst = 0;
+    int64_t wait = d.start - esp_timer_get_time();
+    if (wait < 1) wait = 1;
+    RMTMEM.chan[IR_CH].data32[0].val = (uint32_t)wait | (uint32_t)IrFrame::PULSE << 16 | 1u << 31;
+    RMT.conf_ch[IR_CH].conf1.tx_start = 1;
+  }
+  int64_t in = d.wake - esp_timer_get_time();
+  if (in < 20) in = 20;
+  timer_group_set_alarm_value_in_isr(TIMER_GROUP_0, TIMER_0, timer_group_get_counter_value_in_isr(TIMER_GROUP_0, TIMER_0) + in);
+  return false;
+}
+
+static bool ir_start() {
+  rmt_config_t c = RMT_DEFAULT_CONFIG_TX((gpio_num_t)IR_PIN, IR_CH);       // 80 MHz / 80 = 1 us, low when idle
+  timer_config_t t = {};
+  t.divider = 80; t.counter_dir = TIMER_COUNT_UP; t.alarm_en = TIMER_ALARM_EN; t.auto_reload = TIMER_AUTORELOAD_DIS;
+  return rmt_config(&c) == ESP_OK && timer_init(TIMER_GROUP_0, TIMER_0, &t) == ESP_OK &&
+         timer_set_counter_value(TIMER_GROUP_0, TIMER_0, 0) == ESP_OK &&
+         timer_set_alarm_value(TIMER_GROUP_0, TIMER_0, IrSender::IDLE) == ESP_OK &&
+         timer_isr_callback_add(TIMER_GROUP_0, TIMER_0, on_ir_timer, nullptr, ESP_INTR_FLAG_IRAM) == ESP_OK &&
+         timer_start(TIMER_GROUP_0, TIMER_0) == ESP_OK;
 }
 
 // ---------------------------------------------------------------- Bluetooth controller (HCI)
@@ -174,6 +216,16 @@ static void update_use() {
   if (moved && lamp) lamp_set();
 }
 
+// Hands the present timing to the infrared output. Without a lock, or if this is not called for half a second, it falls silent.
+static void update_ir() {
+  int64_t now = esp_timer_get_time();
+  IrFrame f;
+  if (ir_test) f.make((double)ir_test_from, 16683.5, 7283, 0, set_.swap, now + 500000);
+  else if (ir_on && lock_.locked(now))
+    f.make(lock_.edge(), lock_.period(), use_.width, ir_shift, use_.swap, min(now, lock_.last()) + 500000);
+  if (f.on || ir.on()) ir.put(f);
+}
+
 // The shift that pins, page and commands change: the one in use. Without a signal, that of the mode that was set.
 static int32_t &tuned_shift() {
   bool fixed = !set_.follow || (lock_.locked(esp_timer_get_time()) && !use_.room);
@@ -217,6 +269,8 @@ static void status() {
                 lock_.count(), lock_.restarts, lock_.steps, btclk.spread() / 2, btclk.conflicts, high_.value(now),
                 use_.room ? "following it" : "fixed", shutter.at, shutter.open, shutter.grids,
                 beacons, hci_errors, set_.follow, (int)set_.follow_shift, (int)set_.shift, (int)set_.width, set_.swap, WiFi.getMode() != WIFI_OFF, ESP.getFreeHeap());
+  Serial.printf("infrared %s, %s, shift %d us, frames %u, skipped %u\n", !ir_ok ? "FAILED" : ir_test ? "TEST" : ir_on ? "on" : "off",
+                ir.on() ? "sending" : "silent", (int)ir_shift, ir.frames, ir.skipped);
 }
 
 // ---------------------------------------------------------------- tuning page
@@ -267,6 +321,9 @@ static void command(String s) {
   else if (s == "follow on" || s == "follow off") { set_.follow = s == "follow on"; changed(); }
   else if (s.startsWith("width ")) { set_.width = s.substring(6).toInt(); changed(); }
   else if (s == "swap") { set_.swap = !set_.swap; changed(); }
+  else if (s == "ir on" || s == "ir off") { ir_on = s == "ir on"; ir_test = false; update_ir(); save_at = millis() + 3000; Serial.printf("infrared %s\n", ir_on ? "on" : "off"); }
+  else if (s.startsWith("ir shift ")) { ir_shift = constrain((int)s.substring(9).toInt(), -8000, 8000); update_ir(); save_at = millis() + 3000; Serial.printf("infrared shift %d us\n", (int)ir_shift); }
+  else if (s == "ir test") { ir_test = true; ir_test_from = esp_timer_get_time(); update_ir(); Serial.println("infrared test at 59.94 Hz, end it with ir on or ir off"); }
   else if (s == "wifi on") wifi(true);
   else if (s == "wifi off") wifi(false);
   else if (s == "lamp" || s == "lamp48") {
@@ -279,7 +336,7 @@ static void command(String s) {
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
   else if (s == "real") { lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
   else if (s == "status") status();
-  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
+  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, ir on|off, ir shift <us>, ir test, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
 }
 
 static void jumpers() {
@@ -297,6 +354,7 @@ static void jumpers() {
 }
 
 void setup() {
+  digitalWrite(IR_PIN, LOW); pinMode(IR_PIN, OUTPUT); digitalWrite(IR_PIN, LOW);     // infrared LEDs off before anything else
   Serial.begin(115200);
   events = xQueueCreate(16, sizeof(Event));
   pinMode(LED_PIN, OUTPUT);
@@ -310,6 +368,9 @@ void setup() {
   seen_period = prefs.getDouble("period", 0);
   Serial.println("\nHW40ES 3D bridge");
   if (seen_period > 0) Serial.printf("last projector signal: %.3f us = %.4f Hz\n", seen_period, 1e6 / seen_period);
+  ir_on = prefs.getBool("ir", ir_on);
+  ir_shift = prefs.getInt("irshift", ir_shift);
+  ir_ok = ir_start();
   bt_ok = bt_start();
   use_pin(SYNC_PIN);
   web.on("/", HTTP_GET, []() { wifi_used = millis(); web.send_P(200, "text/html", PAGE); });
@@ -320,7 +381,7 @@ void setup() {
 }
 
 void loop() {
-  static uint32_t next_clock = 0, next_beacon = 0, next_status = 0;
+  static uint32_t next_clock = 0, next_beacon = 0, next_status = 0, next_ir = 0;
   static String line;
   int64_t now = esp_timer_get_time();
   uint32_t ms = millis();
@@ -355,6 +416,8 @@ void loop() {
     if (send_beacon(b)) beacons++;
   }
 
+  if (ir_ok && (int32_t)(ms - next_ir) >= 0) { next_ir = ms + 40; update_use(); update_ir(); }
+
   Event e;
   while (xQueueReceive(events, &e, 0) == pdTRUE) other_event(e);
   if (train_ended) { train_ended = false; start_train(); }
@@ -375,6 +438,7 @@ void loop() {
     save_at = 0;
     prefs.putInt("shift", set_.shift); prefs.putInt("width", set_.width); prefs.putBool("swap", set_.swap);
     prefs.putBool("follow", set_.follow); prefs.putInt("fshift", set_.follow_shift);
+    prefs.putBool("ir", ir_on); prefs.putInt("irshift", ir_shift);
     Serial.println("saved");
   }
   if (sync_pin == SYNC_PIN && lock_.locked(now) && lock_.count() == SyncLock::N && fabs(lock_.period() - seen_period) > 5) {

@@ -95,7 +95,7 @@ The number is what counts. Boards print it as `27`, `IO27`, `G27` or `D27`. On a
 | GPIO25 | touch to GND: lenses open later | no |
 | GPIO32 | touch to GND: lenses open earlier | no |
 | GPIO14 | built-in test signal | leave it unconnected |
-| GPIO26 | reserved for infrared LEDs, not used yet | leave it unconnected |
+| GPIO26 | infrared codes for Sony's infrared glasses, see [below](#sony-infrared-glasses). Never connect an LED straight to it | no |
 
 GPIO4, 25 and 32 can be bare wires or push buttons to GND. To use other pins, change the numbers near the top of `firmware/bridge/src/main.cpp`.
 
@@ -217,7 +217,17 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 ## Sony infrared glasses
 
 The built-in infrared stops while the bridge is plugged in, so for infrared glasses the bridge would have to send Sony's coded pulses
-itself. GPIO26 is reserved for that and the codes are in [protocols.md](protocols.md), but there is no firmware for it. The
+itself. The firmware does that on GPIO26, at the same time as Bluetooth. **It has not been tried on a board or with glasses yet**, only on a PC,
+where its codes match recordings of the projector's own infrared to within 3 us at every Bri'ness setting. The codes are in [protocols.md](protocols.md).
+
+- High means LEDs on. The pin cannot drive infrared LEDs itself: use a transistor, with a 10 kΩ resistor from its base to GND, because the pin floats
+  for a moment while the ESP32 starts.
+- It follows the Bri'ness menu and `swap` like Bluetooth does. Without a lock nothing is sent, and it stops half a second after the signal ends.
+- `ir on`, `ir off`; `ir shift 0` moves only the infrared, in µs, negative = earlier. By default the first lens opens at the sync's rising edge.
+  **That is a guess:** the projector's infrared stops while the cable is plugged in, so the two have not been compared.
+- `ir test` sends the codes at 59.94 Hz without a projector, until `ir on` or `ir off`. `status` shows whether infrared is being sent.
+
+The
 [factory-made board](../hardware/bridge-pcb) has an infrared sender and receiver and has not been built. Buying more Bluetooth glasses
 needs no further work: see [which glasses to buy](hardware.md#glasses).
 
