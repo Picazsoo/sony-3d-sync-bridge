@@ -95,6 +95,7 @@ The number is what counts. Boards print it as `27`, `IO27`, `G27` or `D27`. On a
 | GPIO25 | touch to GND: lenses open later | no |
 | GPIO32 | touch to GND: lenses open earlier | no |
 | GPIO14 | built-in test signal | leave it unconnected |
+| GPIO33 | optional photodiode, see [below](#optional-a-photodiode-instead-of-the-cable-or-next-to-it) | no |
 | GPIO26 | infrared codes for Sony's infrared glasses, see [below](#sony-infrared-glasses). Never connect an LED straight to it | no |
 
 GPIO4, 25 and 32 can be bare wires or push buttons to GND. To use other pins, change the numbers near the top of `firmware/bridge/src/main.cpp`.
@@ -169,6 +170,49 @@ synced glasses, one eye at a time, **the left eye sees it and the right eye does
 3 seconds, as a pause would; the result must not change. `real` or a restart ends the test. The glasses never report back,
 so looking through them is the only way to check.
 
+## Optional: a photodiode instead of the cable, or next to it
+
+> [!NOTE]
+> **Not yet tested on hardware.** The firmware is written and passes its tests on a PC, with recordings of the projector's own infrared among them.
+
+With the cable unplugged, the projector sends its own infrared to Sony's infrared glasses. A photodiode in front of it gives the bridge the same
+timing, so **the projector's infrared stays on at full strength and Bluetooth glasses work at the same time**. It is the same firmware with no
+settings to change: leave out whichever part you do not want.
+
+| Build | Fit | Infrared glasses | Bluetooth glasses |
+|---|---|---|---|
+| Cable only (the build above) | network cable, 1 kΩ, 200 Ω | only with [LEDs of your own](#sony-infrared-glasses) | yes |
+| Photodiode only | BPW34, 10 kΩ | yes, from the projector itself | yes |
+| Both | all of it | cable unplugged: from the projector. Plugged in: only with LEDs of your own | yes, either way |
+
+With both, the bridge uses the cable while it carries a sync, and the photodiode otherwise. Plugging in or out during a film should not show.
+
+**Parts:** one BPW34 photodiode, one 10 kΩ resistor, two wires up to about 2 m long.
+
+```
+ BPW34 cathode (−) ─────── wire ─────────── 3V3
+ BPW34 anode   (+) ─────── wire ─────┬───── GPIO33
+                                     │
+                                  [ 10 kΩ ]      the resistor sits at the ESP32
+                                     │
+                                    GND
+```
+
+- Find the legs with a multimeter's diode test: it shows about 0.6 V or less when the red probe is on the anode. Shade the photodiode while measuring.
+- Fix the photodiode at the **edge** of the projector's infrared window, facing it and close to it. It must not move, and it should cover as little of the window as possible.
+- For the photodiode-only build, and for "both" when you want the projector's own infrared, unplug the network cable at the projector.
+- Send `status` with a 3D picture running. `photodiode ok: 98 % received` is good. Move it until the number is above about 90 %; below half, the lens time can no
+  longer be read reliably. `never heard` means that no code has ever arrived.
+
+The LED: on = locked, **fast flicker = no light at the moment, going on without it**, slow blink = no 3D signal. If someone walks through the beam or
+sunlight blinds the photodiode, the bridge goes on for 5 seconds. For the same reason the glasses go on for 5 seconds when 3D ends; with the cable it is half a second.
+
+`source auto` (the default), `source cable` and `source ir` choose the input by hand. While the photodiode is in use, the bridge's own infrared output on GPIO26 stays off.
+`ir loop` tests decoding without any wiring, by feeding the bridge's own codes back in through the chip; `real` ends it. With auto and a photodiode fitted, a sync on the cable
+counts only if it is high for more than 2 ms and less than 47 % of the cycle, as on the HW40ES, so that a loose cable cannot pass for a signal. `source cable` takes any.
+
+The [factory-made board](../hardware/bridge-pcb) has its photodiode on GPIO34. Build for it with `pio run -e bridge-pcb-rev3`.
+
 ## How it works
 
 1. **Sync in.** The port carries a plain square wave, one cycle per left+right pair: 59.94 Hz with 60 Hz content, 47.95 Hz with a film. At 60 Hz it is
@@ -207,6 +251,7 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 
 ## Not tested yet
 
+- The [photodiode](#optional-a-photodiode-instead-of-the-cable-or-next-to-it), with or without the cable
 - The final left/right order at the projector. If the depth is inside out, touch GPIO4 to GND once
 - A whole film, to see that the picture stays steady (30 minutes watched, one hour simulated)
 - Two pairs at the same moment, and the Sony TDG-BT500A

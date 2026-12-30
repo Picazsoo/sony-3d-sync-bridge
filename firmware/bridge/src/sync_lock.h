@@ -12,18 +12,23 @@ class SyncLock {
  public:
   static const int N = 512;              // 8.5 s at 60 Hz
   static const int MIN_EDGES = 60;       // about 1 s before the lock counts
+  static const int64_t HOLD = 500000;    // goes on for this long without an edge
+  int64_t hold = HOLD;
+  int reach = 1;                         // how many cycles may lie between edges while starting; more than 1 tolerates missing edges
+  double longest = 45000;                // longest cycle, us
   int restarts = 0, steps = 0;           // locks lost, and jumps of the phase followed without losing it
 
   void reset() { n_ = head_ = 0; misses_ = same_ = 0; k_ = 0; fitted_ = false; }
 
   void rising(int64_t t) {
-    if (n_ && t - last_ > 500000) { reset(); restarts++; }   // after an interruption the phase may be new
+    if (n_ && t - last_ > hold) { reset(); restarts++; }   // after an interruption the phase may be new
     if (n_ == 0) { push(t, 0); return; }
     double dt = (double)(t - last_);
     if (n_ < 8) {                        // no fit yet: only accept plausible, equal spacings
-      if (dt < 7000 || dt > 45000 || (n_ > 1 && fabs(dt - rough_) > 300)) { reset(); push(t, 0); return; }
-      rough_ = dt;
-      push(t, k_ + 1);
+      int m = n_ > 1 ? (int)fmax(1, fmin(reach, floor(dt / rough_ + 0.5))) : 1;
+      if (dt < 7000 * m || dt > longest * m || (n_ > 1 && fabs(dt - m * rough_) > 300)) { reset(); push(t, 0); return; }
+      rough_ = dt / m;
+      push(t, k_ + m);
       if (n_ == 8) fit();
       return;
     }
@@ -49,7 +54,7 @@ class SyncLock {
     fit();
   }
 
-  bool locked(int64_t now) const { return fitted_ && n_ >= MIN_EDGES && rms_ < 60 && now - last_ < 500000; }
+  bool locked(int64_t now) const { return fitted_ && n_ >= MIN_EDGES && rms_ < 60 && now - last_ < hold; }
   double period() const { return period_; }
   double edge() const { return (double)ref_ + ref_frac_; }   // fitted instant of a recent rising edge
   double rms() const { return rms_; }
@@ -98,12 +103,13 @@ class HighTime {
  public:
   static const int ROW = 4;
   static constexpr double SAME = 40;     // us. The menu's steps are 650 us and more, the jitter is below 10
+  int64_t hold = SyncLock::HOLD;
 
   void reset() { n_ = 0; up_ = false; value_ = 0; }
 
   // every edge, with the level after it
   void edge(int64_t t, bool level) {
-    if (t - last_ > 500000) reset();
+    if (t - last_ > hold) reset();
     last_ = t;
     if (level) { rise_ = t; up_ = true; return; }
     if (!up_) return;
@@ -115,7 +121,7 @@ class HighTime {
     n_ = 0;
     if (fabs(m - value_) > SAME) value_ = m;
   }
-  double value(int64_t now) const { return now - last_ < 500000 ? value_ : 0; }      // 0 = not known
+  double value(int64_t now) const { return now - last_ < hold ? value_ : 0; }      // 0 = not known
 
  private:
   int n_ = 0; bool up_ = false; double first_ = 0, sum_ = 0, value_ = 0;

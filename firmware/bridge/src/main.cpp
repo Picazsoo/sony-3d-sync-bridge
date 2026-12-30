@@ -16,7 +16,12 @@
 // Desk test without a projector: "lamp" (60 Hz) or "lamp48" flashes the LED only while the left lens should be open, so
 // through the glasses the left eye sees it and the right eye does not. "lamp <us>" moves the flash, "gap" interrupts the
 // signal for 3 s. "real" ends it. Not kept in flash.
-// LED (GPIO2): on = locked to the projector, slow blink = no 3D signal (lenses stay open).
+// LED (GPIO2): on = locked to the projector, slow blink = no 3D signal (lenses stay open), fast flicker = signal lost, going on
+// without it for a moment.
+// Without the cable the projector sends its own infrared, and a photodiode can take the timing from that: BPW34 cathode -> 3V3,
+// anode -> GPIO33 and 10 kOhm to GND. It is optional, as is the cable: "source auto" (default) uses the cable while it carries a sync, else the photodiode;
+// "source cable" or "source ir" fixes it. Our own infrared output is silent while the photodiode is in use. "ir loop" feeds our codes
+// back in through the chip, a test without any wiring; "real" ends it.
 // GPIO26 sends Sony's infrared codes at the same time, for infrared glasses: high = LEDs on, through a transistor (never an LED
 // straight on the pin). Commands: ir on|off, ir shift <us> (own shift from the sync's rising edge, 13 = as measured on the
 // projector's own infrared), ir test (codes at 59.94 Hz without a projector, until "ir on", "ir off" or restart).
@@ -31,10 +36,12 @@
 #include "esp_bt.h"
 #include "esp_timer.h"
 #include "driver/gpio.h"
+#include "soc/gpio_sig_map.h"
 #include "driver/ledc.h"
 #include "driver/rmt.h"
 #include "driver/timer.h"
 #include "soc/rmt_struct.h"
+#include "ir_in.h"
 #include "ir_out.h"
 #include "page.h"
 #include "sync_lock.h"
@@ -43,6 +50,10 @@ extern "C" bool btInUse() { return true; }      // keep the controller's memory
 
 static const int SYNC_PIN = 27, SIM_PIN = 14, LED_PIN = 2;
 static const int LATER_PIN = 25, EARLIER_PIN = 32, SWAP_PIN = 4, IR_PIN = 26;
+#ifndef LIGHT_GPIO
+#define LIGHT_GPIO 33                                   // photodiode, optional. The rev 3 board has it on 34: env bridge-pcb-rev3
+#endif
+static const int LIGHT_PIN = LIGHT_GPIO;
 
 // ---------------------------------------------------------------- sync input
 static volatile int64_t edges[64];
@@ -90,6 +101,77 @@ static bool ir_start() {
          timer_set_alarm_value(TIMER_GROUP_0, TIMER_0, IrSender::IDLE) == ESP_OK &&
          timer_isr_callback_add(TIMER_GROUP_0, TIMER_0, on_ir_timer, nullptr, ESP_INTR_FLAG_IRAM) == ESP_OK &&
          timer_start(TIMER_GROUP_0, TIMER_0) == ESP_OK;
+}
+
+// ---------------------------------------------------------------- infrared input (photodiode)
+// The RMT unit times every pulse by itself and reports after 450 us of silence, so a late interrupt moves the whole code by a few
+// us but never garbles it.
+static const rmt_channel_t RX_CH = RMT_CHANNEL_4;       // with the memory of channel 5: 128 pulses
+static const uint32_t RX_END = 1u << 13, RX_ERR = 1u << 14;
+struct Burst { int64_t t; uint32_t item[IrLight::MAX]; uint8_t n; bool over; };
+static volatile Burst bursts[24];
+static volatile uint32_t burst_head = 0, rx_errors = 0;
+static volatile bool rx_rest = false;                   // too many pulses at once: the receiver rests until the main loop starts it again
+static uint32_t burst_tail = 0;
+static bool rx_ok = false, rx_loop = false;
+
+static void IRAM_ATTR rx_again() {
+  RMT.conf_ch[RX_CH].conf1.mem_wr_rst = 1;
+  RMT.conf_ch[RX_CH].conf1.mem_wr_rst = 0;
+  RMT.conf_ch[RX_CH].conf1.mem_owner = 1;
+  RMT.conf_ch[RX_CH].conf1.rx_en = 1;
+}
+
+static void IRAM_ATTR on_light(void *) {
+  int64_t t = esp_timer_get_time();
+  uint32_t st = RMT.int_st.val;
+  RMT.int_clr.val = st;
+  if (!(st & (RX_END | RX_ERR))) return;
+  RMT.conf_ch[RX_CH].conf1.rx_en = 0;
+  RMT.conf_ch[RX_CH].conf1.mem_owner = 0;
+  if (st & RX_ERR) {                                     // memory full: not the projector. Resting keeps noise from loading the CPU
+    rx_errors = rx_errors + 1; rx_rest = true;
+    return;
+  }
+  {
+    volatile Burst &b = bursts[burst_head % 24];
+    int n = 0; bool over = true;
+    for (; n < IrLight::MAX; n++) {
+      uint32_t v = RMTMEM.chan[RX_CH].data32[n].val;
+      b.item[n] = v;
+      if (!(v & 0x7FFF) || !(v >> 16 & 0x7FFF)) { n++; over = false; break; }
+    }
+    b.t = t; b.n = n; b.over = over;
+    burst_head = burst_head + 1;
+  }
+  rx_again();
+}
+
+static void rx_from(int pin) { PIN_INPUT_ENABLE(GPIO_PIN_MUX_REG[pin]); gpio_matrix_in(pin, RMT_SIG_IN0_IDX + RX_CH, false); }
+
+static bool rx_start() {
+  rmt_config_t c = RMT_DEFAULT_CONFIG_RX((gpio_num_t)LIGHT_PIN, RX_CH);     // 1 us per count; shorter than 1.25 us is ignored
+  c.mem_block_num = 2;
+  c.rx_config.idle_threshold = IrLight::QUIET;
+  static rmt_isr_handle_t handle;
+  if (rmt_config(&c) != ESP_OK) return false;
+  if (LIGHT_PIN < 34) gpio_pulldown_en((gpio_num_t)LIGHT_PIN);              // quiet with nothing connected. 34 to 39 have no such resistor
+  return rmt_isr_register(on_light, nullptr, ESP_INTR_FLAG_IRAM, &handle) == ESP_OK &&
+         rmt_set_rx_intr_en(RX_CH, true) == ESP_OK && rmt_set_err_intr_en(RX_CH, true) == ESP_OK && rmt_rx_start(RX_CH, true) == ESP_OK;
+}
+
+// The last change was 450 us before the report; the pulses are counted back from there.
+static void unpack(const volatile Burst &b, IrLight &l) {
+  l.clear();
+  int64_t t = b.t - IrLight::QUIET;
+  for (int i = 0; i < b.n; i++) t -= (b.item[i] & 0x7FFF) + (b.item[i] >> 16 & 0x7FFF);
+  for (int i = 0; i < b.n; i++) for (int h = 0; h < 2; h++) {
+    uint32_t v = b.item[i] >> 16 * h; int32_t d = v & 0x7FFF;
+    if (!d) break;
+    if (v & 0x8000) l.add(t, d);
+    t += d;
+  }
+  l.over = l.over || b.over;
 }
 
 // ---------------------------------------------------------------- Bluetooth controller (HCI)
@@ -183,8 +265,11 @@ static bool bt_start() {
 }
 
 // ---------------------------------------------------------------- everything else
-static SyncLock lock_;
-static HighTime high_;
+static Inputs inputs;                                   // cable (GPIO27 or the test signal) and photodiode
+static Input &cable_ = inputs.cable;
+static IrInput &light_ = inputs.light;
+static Source &source_ = inputs.source;
+static Input &in() { return inputs.in(); }              // the one in use
 static BtClock btclk;
 static Shutter shutter;
 static Settings set_, use_;                             // what was set, and what is in use now
@@ -210,7 +295,7 @@ static void lamp_set() {
 
 static void update_use() {
   int64_t now = esp_timer_get_time();
-  Settings u = lens_times(set_, lock_.locked(now) ? high_.value(now) : 0, lock_.locked(now) ? lock_.period() : 16683.5);
+  Settings u = lens_times(set_, inputs.locked(now) ? in().high.value(now) : 0, inputs.locked(now) ? in().lock.period() : 16683.5);
   bool moved = u.shift != use_.shift || u.width != use_.width || u.swap != use_.swap;
   use_ = u;
   if (moved && lamp) lamp_set();
@@ -221,21 +306,21 @@ static void update_ir() {
   int64_t now = esp_timer_get_time();
   IrFrame f;
   while (ir_test && now - ir_test_from > 200000) ir_test_from += 33367;       // two cycles; IrSender only looks 200 cycles ahead
-  if (ir_test) f.make((double)ir_test_from, 16683.5, 7283, 0, set_.swap, now + 500000);
-  else if (ir_on && lock_.locked(now))
-    f.make(lock_.edge(), lock_.period(), use_.width, ir_shift, use_.swap, min(now, lock_.last()) + 500000);
+  int64_t until = inputs.send_until(now, sync_pin == SIM_PIN);
+  if (ir_test) f.make((double)ir_test_from, 16683.5, 7283, 0, set_.swap && !rx_loop, now + 500000);
+  else if (ir_on && now < until) f.make(cable_.lock.edge(), cable_.lock.period(), use_.width, ir_shift, use_.swap, until);
   if (f.on || ir.on()) ir.put(f);
 }
 
 // The shift that pins, page and commands change: the one in use. Without a signal, that of the mode that was set.
 static int32_t &tuned_shift() {
-  bool fixed = !set_.follow || (lock_.locked(esp_timer_get_time()) && !use_.room);
+  bool fixed = !set_.follow || (inputs.locked(esp_timer_get_time()) && !use_.room);
   return fixed ? set_.shift : set_.follow_shift;
 }
 
 static void changed() {
   set_.width = constrain(set_.width, 500, 15000);
-  int32_t p = lock_.count() > 8 ? (int32_t)lround(lock_.period()) : 16683;       // keep the shift within one cycle
+  int32_t p = in().lock.count() > 8 ? (int32_t)lround(in().lock.period()) : 16683;       // keep the shift within one cycle
   int32_t &shift = tuned_shift();
   while (shift < 0) shift += p;
   while (shift >= p) shift -= p;
@@ -248,7 +333,7 @@ static void changed() {
 static void use_pin(int pin) {
   detachInterrupt(sync_pin);
   sync_pin = pin;
-  lock_.reset(); high_.reset(); shutter.stop();
+  cable_.reset(); shutter.stop();
   if (pin == SIM_PIN) {                                  // our own test signal, read back on the same pin
     ledcSetup(0, sim_hz, 12); ledcAttachPin(SIM_PIN, 0); ledcWrite(0, 1786);
     PIN_INPUT_ENABLE(GPIO_PIN_MUX_REG[SIM_PIN]);
@@ -266,12 +351,22 @@ static void status() {
   Serial.printf("%s | %s, period %.3f us, jitter %.1f us, edges %d, relocks %d, steps %d | clock +-%.0f us, conflicts %d | "
                 "sync high %.0f us, %s, left opens at %.0f for %.0f us, grids %d | beacons %u, errors %u | "
                 "follow %d shift %d, fixed shift %d width %d, swap %d | wifi %d, heap %u\n",
-                bt_ok ? "BT ok" : "BT FAILED", lock_.locked(now) ? "LOCKED" : "no lock", lock_.period(), lock_.rms(),
-                lock_.count(), lock_.restarts, lock_.steps, btclk.spread() / 2, btclk.conflicts, high_.value(now),
+                bt_ok ? "BT ok" : "BT FAILED", inputs.locked(now) ? "LOCKED" : "no lock", in().lock.period(), in().lock.rms(),
+                in().lock.count(), in().lock.restarts, in().lock.steps, btclk.spread() / 2, btclk.conflicts, in().high.value(now),
                 use_.room ? "following it" : "fixed", shutter.at, shutter.open, shutter.grids,
                 beacons, hci_errors, set_.follow, (int)set_.follow_shift, (int)set_.shift, (int)set_.width, set_.swap, WiFi.getMode() != WIFI_OFF, ESP.getFreeHeap());
   Serial.printf("infrared %s, %s, shift %d us, frames %u, skipped %u\n", !ir_ok ? "FAILED" : ir_test ? "TEST" : ir_on ? "on" : "off",
                 ir.on() ? "sending" : "silent", (int)ir_shift, ir.frames, ir.skipped);
+  static const char *const names[] = {"auto", "cable", "ir"};
+  char share[24] = "no lock";
+  if (light_.share() >= 0) snprintf(share, sizeof(share), "%d %% received", light_.share());
+  Serial.printf("source %s, using %s%s | photodiode %s: %s, %d codes/s, unread pulses %u, overflows %u\n", names[source_.mode],
+                sync_pin == SIM_PIN ? "the test signal" : source_.ir ? "infrared" : "the cable", inputs.carrying(now) ? ", carrying on without it" : "",
+                !rx_ok ? "FAILED" : inputs.fitted ? "ok" : "never heard", share, light_.rate(), light_.bad, rx_errors);
+  if (rx_loop && light_.lock.locked(now)) {              // the codes start at ir_test_from; the virtual edge belongs 13 us before
+    double x = light_.lock.edge() + IrInput::OPEN - (double)ir_test_from; x -= floor(x / 16683.5 + 0.5) * 16683.5;
+    Serial.printf("ir loop: received %.0f us late, open for %.0f us\n", x, light_.high.value(now) + IrInput::CLOSE - IrInput::OPEN);
+  }
 }
 
 // ---------------------------------------------------------------- tuning page
@@ -293,7 +388,7 @@ static void handle_api() {
   char b[320];
   snprintf(b, sizeof(b), "{\"bt\":%s,\"locked\":%s,\"period\":%.3f,\"jitter\":%.1f,\"errors\":%u,\"shift\":%d,\"width\":%d,\"swap\":%s,"
            "\"follow\":%s,\"following\":%s}",
-           bt_ok ? "true" : "false", lock_.locked(esp_timer_get_time()) ? "true" : "false", lock_.period(), lock_.rms(),
+           bt_ok ? "true" : "false", inputs.locked(esp_timer_get_time()) ? "true" : "false", in().lock.period(), in().lock.rms(),
            hci_errors, (int)tuned_shift(), (int)(use_.room ? use_.width : set_.width), set_.swap ? "true" : "false",
            set_.follow ? "true" : "false", use_.room ? "true" : "false");
   web.send(200, "application/json", b);
@@ -322,9 +417,18 @@ static void command(String s) {
   else if (s == "follow on" || s == "follow off") { set_.follow = s == "follow on"; changed(); }
   else if (s.startsWith("width ")) { set_.width = s.substring(6).toInt(); changed(); }
   else if (s == "swap") { set_.swap = !set_.swap; changed(); }
-  else if (s == "ir on" || s == "ir off") { ir_on = s == "ir on"; ir_test = false; update_ir(); save_at = millis() + 3000; Serial.printf("infrared %s\n", ir_on ? "on" : "off"); }
+  else if (s == "ir on" || s == "ir off") { ir_on = s == "ir on"; if (rx_loop) command("real"); ir_test = false; update_ir(); save_at = millis() + 3000; Serial.printf("infrared %s\n", ir_on ? "on" : "off"); }
   else if (s.startsWith("ir shift ")) { ir_shift = constrain((int)s.substring(9).toInt(), -8000, 8000); update_ir(); save_at = millis() + 3000; Serial.printf("infrared shift %d us\n", (int)ir_shift); }
   else if (s == "ir test") { ir_test = true; ir_test_from = esp_timer_get_time(); update_ir(); Serial.println("infrared test at 59.94 Hz, end it with ir on or ir off"); }
+  else if (s == "source auto" || s == "source cable" || s == "source ir") {
+    if (rx_loop) command("real");
+    source_.mode = s.endsWith("auto") ? Source::AUTO : s.endsWith("cable") ? Source::CABLE : Source::IR;
+    save_at = millis() + 3000; Serial.println(s);
+  }
+  else if (s == "ir loop") {                             // our own codes back in through the chip, no wire needed. Not kept in flash
+    if (sync_pin != SYNC_PIN) command("real");
+    rx_loop = true; rx_from(IR_PIN); light_.reset(); command("ir test");
+  }
   else if (s == "wifi on") wifi(true);
   else if (s == "wifi off") wifi(false);
   else if (s == "lamp" || s == "lamp48") {
@@ -335,9 +439,9 @@ static void command(String s) {
   else if (s == "fresh") { set_.fresh = !set_.fresh; Serial.printf("fresh %d\n", set_.fresh); }
   else if (s == "gap" && lamp) { ledc_timer_pause(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); gap_end = millis() + 3007; Serial.println("signal gap"); }
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
-  else if (s == "real") { lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
+  else if (s == "real") { if (rx_loop) { rx_loop = source_.ir = false; ir_test = false; update_ir(); rx_from(LIGHT_PIN); light_.reset(); inputs.sending(esp_timer_get_time()); } lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
   else if (s == "status") status();
-  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, ir on|off, ir shift <us>, ir test, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
+  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, ir on|off, ir shift <us>, ir test, ir loop, source auto|cable|ir, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
 }
 
 static void jumpers() {
@@ -371,7 +475,10 @@ void setup() {
   if (seen_period > 0) Serial.printf("last projector signal: %.3f us = %.4f Hz\n", seen_period, 1e6 / seen_period);
   ir_on = prefs.getBool("ir", ir_on);
   ir_shift = prefs.getInt("irshift", ir_shift);
+  inputs.fitted = prefs.getBool("diode", false);
+  source_.mode = (Source::Mode)constrain(prefs.getInt("source", Source::AUTO), 0, 2);
   ir_ok = ir_start();
+  rx_ok = rx_start();
   bt_ok = bt_start();
   use_pin(SYNC_PIN);
   web.on("/", HTTP_GET, []() { wifi_used = millis(); web.send_P(200, "text/html", PAGE); });
@@ -390,9 +497,23 @@ void loop() {
   if (edge_head - edge_tail > 60) edge_tail = edge_head - 60;
   while (edge_tail != edge_head) {
     int64_t e = edges[edge_tail % 64]; edge_tail++;
-    if (e & 1) lock_.rising(e >> 1);
-    high_.edge(e >> 1, e & 1);
+    inputs.edge(e >> 1, e & 1);
   }
+
+  inputs.loop = rx_loop;
+  if (ir.on()) inputs.sending(now);
+  static uint32_t rest_from = 0;
+  if (!rx_rest) rest_from = ms;
+  else if (ms - rest_from >= 5) { rx_rest = false; rx_again(); }
+  if (burst_head - burst_tail > 20) burst_tail = burst_head - 20;
+  while (burst_tail != burst_head) {
+    IrLight l; unpack(bursts[burst_tail % 24], l); burst_tail++;
+    bool known = inputs.fitted;
+    inputs.burst(l, now, sync_pin == SIM_PIN);
+    if (inputs.fitted && rx_loop) inputs.fitted = known;                    // heard inside the chip, not by a photodiode
+    if (inputs.fitted && !known) save_at = ms + 3000;
+  }
+  if (inputs.step(now, sync_pin == SIM_PIN)) Serial.printf("source: %s\n", source_.ir ? "infrared" : "cable");
 
   if (bt_ok && (int32_t)(ms - next_clock) >= 0) {        // uneven spacing, so the readings fall on all phases
     next_clock = ms + 60 + random(20);
@@ -412,7 +533,7 @@ void loop() {
     now = esp_timer_get_time();
     Beacon b = Beacon::clear();
     update_use();
-    if (lock_.locked(now) && btclk.ready()) b = shutter.make(now, lock_, btclk, use_);
+    if (inputs.locked(now) && btclk.ready()) b = shutter.make(now, in().lock, btclk, use_);
     else { shutter.stop(); if (btclk.ready()) b = shutter.clear(now, btclk); }
     if (send_beacon(b)) beacons++;
   }
@@ -440,13 +561,15 @@ void loop() {
     prefs.putInt("shift", set_.shift); prefs.putInt("width", set_.width); prefs.putBool("swap", set_.swap);
     prefs.putBool("follow", set_.follow); prefs.putInt("fshift", set_.follow_shift);
     prefs.putBool("ir", ir_on); prefs.putInt("irshift", ir_shift);
+    prefs.putInt("source", source_.mode);
+    prefs.putBool("diode", inputs.fitted);
     Serial.println("saved");
   }
-  if (sync_pin == SYNC_PIN && lock_.locked(now) && lock_.count() == SyncLock::N && fabs(lock_.period() - seen_period) > 5) {
-    seen_period = lock_.period();
+  if (sync_pin == SYNC_PIN && inputs.locked(now) && in().lock.count() == SyncLock::N && fabs(in().lock.period() - seen_period) > 5) {
+    seen_period = in().lock.period();
     prefs.putDouble("period", seen_period);
   }
   if ((int32_t)(ms - next_status) >= 0) { next_status = ms + 5000; status(); }
-  if (!lamp) digitalWrite(LED_PIN, lock_.locked(now) ? HIGH : (ms / 700) & 1);
+  if (!lamp) digitalWrite(LED_PIN, !inputs.locked(now) ? (ms / 700) & 1 : inputs.carrying(now) ? (ms / 100) & 1 : HIGH);
   delay(1);
 }

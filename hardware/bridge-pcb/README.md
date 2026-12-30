@@ -13,7 +13,7 @@ One factory-made board that replaces the ESP32 dev board and the breadboard: ESP
 | LOCK | Blue status light, GPIO2 |
 | SYNC, EN, TX, RX pads | Bare test pads for a multimeter or logic analyser |
 | IR OUT | Four 5 mm infrared LEDs (Osram SFH 4550, 850 nm), about 0.25 A in short pulses, on GPIO26. Beam only +-3 degrees: bend the legs so they point at the screen. **Fit them by the flat side, not by leg length:** the flat side is the cathode, and on this LED the cathode is the longer leg |
-| IR IN | Photodiode and amplifier on GPIO34, for recording infrared signals. Rests at 0.3 V, light pulses go up. Test pad IR |
+| IR IN | Photodiode and amplifier on GPIO34, for recording infrared signals or as the source of sync. The bridge firmware listens on GPIO33 unless built with `pio run -e bridge-pcb-rev3`; not tried on this board. Rests at 0.3 V, light pulses go up. Test pad IR |
 | Six holes, not fitted | 3V3, GND, GPIO25 (later), GPIO32 (earlier), GPIO26 (shared with the infrared LEDs), 5V |
 
 The wiring to the ESP32 is the same as on the breadboard (sync on GPIO27 through 1 kOhm, 200 Ohm from pin 3 to GND), so the firmware runs unchanged. Added: protection diodes on the sync and USB lines, and a 0.75 A resettable fuse on the USB power.
