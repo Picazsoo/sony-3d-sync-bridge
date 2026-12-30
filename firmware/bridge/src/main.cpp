@@ -220,6 +220,7 @@ static void update_use() {
 static void update_ir() {
   int64_t now = esp_timer_get_time();
   IrFrame f;
+  while (ir_test && now - ir_test_from > 200000) ir_test_from += 33367;       // two cycles; IrSender only looks 200 cycles ahead
   if (ir_test) f.make((double)ir_test_from, 16683.5, 7283, 0, set_.swap, now + 500000);
   else if (ir_on && lock_.locked(now))
     f.make(lock_.edge(), lock_.period(), use_.width, ir_shift, use_.swap, min(now, lock_.last()) + 500000);
