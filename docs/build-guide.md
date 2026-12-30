@@ -201,6 +201,7 @@ With both, the bridge uses the cable while it carries a sync, and the photodiode
 - Find the legs with a multimeter's diode test: it shows about 0.6 V or less when the red probe is on the anode. Shade the photodiode while measuring.
 - Fix the photodiode at the **edge** of the projector's infrared window, facing it and close to it. It must not move, and it should cover as little of the window as possible.
 - For the photodiode-only build, and for "both" when you want the projector's own infrared, unplug the network cable at the projector.
+- To check the photodiode without the projector, send `light`. For 20 minutes the LED then lights up with every flash of a TV remote pointed at it. `real` ends it sooner.
 - Send `status` with a 3D picture running. `photodiode ok: 98 % received` is good. Move it until the number is above about 90 %; below half, the lens time can no
   longer be read reliably. `never heard` means that no code has ever arrived.
 

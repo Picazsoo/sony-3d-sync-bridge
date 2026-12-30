@@ -174,6 +174,50 @@ static void unpack(const volatile Burst &b, IrLight &l) {
   l.over = l.over || b.over;
 }
 
+// ---------------------------------------------------------------- checks of the wiring
+// "light": for 20 minutes the LED shows every flash that reaches the photodiode, such as a remote control's. Then back to normal.
+static bool light_test = false;
+static uint32_t light_from, light_last, light_pulses, light_bursts, light_long;
+
+static void light_begin() { light_test = true; light_from = millis(); light_last = light_from - 1000; light_pulses = light_bursts = light_long = 0; }
+
+static void light_loop(uint32_t ms) {
+  static uint32_t errors = 0, printed = 0; static bool news = false; static int high = 0;
+  if (rx_errors != errors) { light_long += rx_errors - errors; errors = rx_errors; light_last = ms; }
+  bool on = digitalRead(LIGHT_PIN);
+  high = on ? high + 1 : 0;
+  if (on) light_last = ms;
+  if (ms - light_last < 5) news = true;
+  digitalWrite(LED_PIN, ms - light_last < 80);
+  if (news && ms - printed >= 250) {
+    Serial.printf("light: after %.1f s, so far %u flashes with %u pulses, %u long ones%s\n", (ms - light_from) / 1e3, light_bursts, light_pulses, light_long,
+                  high > 100 ? ", ALWAYS ON: photodiode reversed, shorted or in bright light" : "");
+    printed = ms; news = false;
+  }
+  if (ms - light_from > 20 * 60000) { light_test = false; Serial.println("light test over, back to normal"); }
+}
+
+// "pins": looks for shorts with nothing but the chip's weak pull resistors, then restarts. Network cable unplugged.
+static void check_pins() {
+  static const int pins[] = {SYNC_PIN, LIGHT_PIN, SWAP_PIN, LATER_PIN, EARLIER_PIN, IR_PIN, SIM_PIN};
+  static const int N = sizeof(pins) / sizeof(*pins);
+  int bad = 0; bool stuck[N] = {};
+  auto low = [](int p) { return p == LIGHT_PIN; };                          // the photodiode's 10 kOhm holds it low
+  for (int i = 0; i < N; i++) pinMode(pins[i], INPUT_PULLDOWN);
+  delay(5);
+  for (int i = 0; i < N; i++) if (digitalRead(pins[i])) { stuck[i] = true; bad++; Serial.printf("pins: GPIO%d is held high\n", pins[i]); }
+  for (int i = 0; i < N; i++) {                                             // one up, the others down: a short makes two read alike
+    pinMode(pins[i], INPUT_PULLUP); delay(5);
+    bool up = digitalRead(pins[i]);
+    if (low(pins[i])) Serial.printf("pins: GPIO%d %s\n", pins[i], up ? "is not held low: no 10 kOhm to GND" : "is held low, as by its 10 kOhm");
+    else if (!up) { bad++; Serial.printf("pins: GPIO%d is held low\n", pins[i]); }
+    for (int j = 0; j < N; j++) if (j != i && !stuck[j] && digitalRead(pins[j])) { bad++; Serial.printf("pins: GPIO%d and GPIO%d are joined\n", pins[i], pins[j]); }
+    pinMode(pins[i], INPUT_PULLDOWN); delay(2);
+  }
+  Serial.printf("pins: %d problems, restarting\n", bad); Serial.flush();
+  ESP.restart();
+}
+
 // ---------------------------------------------------------------- Bluetooth controller (HCI)
 struct Event { uint8_t len; uint8_t data[72]; };
 static QueueHandle_t events;
@@ -429,6 +473,8 @@ static void command(String s) {
     if (sync_pin != SYNC_PIN) command("real");
     rx_loop = true; rx_from(IR_PIN); light_.reset(); command("ir test");
   }
+  else if (s == "light") { command("real"); light_begin(); Serial.println("light test: the LED shows every flash on the photodiode, for 20 minutes"); }
+  else if (s == "pins") check_pins();
   else if (s == "wifi on") wifi(true);
   else if (s == "wifi off") wifi(false);
   else if (s == "lamp" || s == "lamp48") {
@@ -439,9 +485,9 @@ static void command(String s) {
   else if (s == "fresh") { set_.fresh = !set_.fresh; Serial.printf("fresh %d\n", set_.fresh); }
   else if (s == "gap" && lamp) { ledc_timer_pause(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); gap_end = millis() + 3007; Serial.println("signal gap"); }
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
-  else if (s == "real") { if (rx_loop) { rx_loop = source_.ir = false; ir_test = false; update_ir(); rx_from(LIGHT_PIN); light_.reset(); inputs.sending(esp_timer_get_time()); } lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
+  else if (s == "real") { light_test = false; if (rx_loop) { rx_loop = source_.ir = false; ir_test = false; update_ir(); rx_from(LIGHT_PIN); light_.reset(); inputs.sending(esp_timer_get_time()); } lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
   else if (s == "status") status();
-  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, ir on|off, ir shift <us>, ir test, ir loop, source auto|cable|ir, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
+  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, ir on|off, ir shift <us>, ir test, ir loop, source auto|cable|ir, light, pins, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
 }
 
 static void jumpers() {
@@ -508,6 +554,7 @@ void loop() {
   if (burst_head - burst_tail > 20) burst_tail = burst_head - 20;
   while (burst_tail != burst_head) {
     IrLight l; unpack(bursts[burst_tail % 24], l); burst_tail++;
+    if (light_test) { light_bursts++; light_pulses += l.n; light_last = ms; }
     bool known = inputs.fitted;
     inputs.burst(l, now, sync_pin == SIM_PIN);
     if (inputs.fitted && rx_loop) inputs.fitted = known;                    // heard inside the chip, not by a photodiode
@@ -570,6 +617,7 @@ void loop() {
     prefs.putDouble("period", seen_period);
   }
   if ((int32_t)(ms - next_status) >= 0) { next_status = ms + 5000; status(); }
-  if (!lamp) digitalWrite(LED_PIN, !inputs.locked(now) ? (ms / 700) & 1 : inputs.carrying(now) ? (ms / 100) & 1 : HIGH);
+  if (light_test) light_loop(ms);
+  else if (!lamp) digitalWrite(LED_PIN, !inputs.locked(now) ? (ms / 700) & 1 : inputs.carrying(now) ? (ms / 100) & 1 : HIGH);
   delay(1);
 }
