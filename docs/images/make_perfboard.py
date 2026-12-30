@@ -16,10 +16,10 @@ PINS = {2: 'GND NC SVN IO35 IO33 IO34 IO14 NC SD2 CMD', 3: 'RST SVP IO26 IO18 IO
         12: 'TXD RXD IO22 IO21 IO17 IO16 GND VCC IO15 SD0', 13: 'GND IO27 IO25 IO32 IO12 IO4 IO0 IO2 SD1 CLK'}
 ESP = {'HIJKLMNOPQ'[i] + str(c): n for c, names in PINS.items() for i, n in enumerate(names.split())}
 RESISTORS = {'R1': ('F14', 'F18', '220 Ω', 'rrn'), 'R2': ('I14', 'I18', '1 kΩ', 'nkr'), 'R3': ('H1', 'L1', '10 kΩ', 'nko')}
-JOINTS = ['F14 G14 H14 H13', 'G14 G15', 'H14 H15', 'I13 I14', 'F18 F19', 'I18 I19', 'H1 H2', 'L2 L1 M1 N1']
+JOINTS = ['F14 G14 H14 H13', 'G14 G15', 'H14 H15', 'I13 I14', 'F18 F19', 'I18 I19', 'M13 M14 M15 M16', 'L16 K16 J16 I16 H16 H15', 'H1 H2', 'L2 L1 M1 N1']
 WIRES = [('O3', 'O1', '#e0261a')]                        # insulated, solder side
-OUTSIDE = {'F19': 'plug 3', 'I19': 'plug 4', 'G15': 'plug 7', 'H15': 'plug 8', 'N1': 'anode', 'O1': 'cathode'}
-NETS = [{'plug 3', 'R1b'}, {'plug 4', 'R2b'}, {'plug 7', 'plug 8', 'GND', 'R1a', 'R3a'}, {'IO27', 'R2a'}, {'IO33', 'R3b', 'anode'}, {'3V3', 'cathode'}]
+OUTSIDE = {'F19': 'plug 3', 'I19': 'plug 4', 'G15': 'plug 7', 'H15': 'plug 8', 'N1': 'anode', 'O1': 'cathode', 'M16': 'S1a', 'L16': 'S1b'}
+NETS = [{'plug 3', 'R1b'}, {'plug 4', 'R2b'}, {'plug 7', 'plug 8', 'GND', 'R1a', 'R3a', 'S1b'}, {'IO4', 'S1a'}, {'IO27', 'R2a'}, {'IO33', 'R3b', 'anode'}, {'3V3', 'cathode'}]
 
 
 T568B = {1: ('white/orange', '#f08a1c'), 2: ('orange', '#f08a1c'), 3: ('white/green', '#1e9e55'), 4: ('blue', '#1f55e0'),
@@ -106,7 +106,7 @@ def parts(two=False, colours=T568B):
              '<rect x="254" y="388" width="266" height="285" rx="5" fill="#babfc9"/><path d="M258 368V308H304V356H346V308H392V356H434V308H480V356H510" fill="none" stroke="#c8a24b" stroke-width="8"/>'
              '<rect x="318" y="878" width="138" height="82" rx="5" fill="#d5dae2"/>')
     o += [text(387, 555, 'ESP32-WROOM-32', 26, '#161a21'), text(387, 930, 'USB', 29, '#161a21'), text(387, 254, 'antenna end', back=green)]
-    used = {'H2', 'H13', 'I13', 'L2', 'O3'}
+    used = {'H2', 'H13', 'I13', 'M13', 'L2', 'O3'}
     for h, n in ESP.items():
         c = int(h[1:])
         if c == 12:
@@ -149,6 +149,13 @@ def parts(two=False, colours=T568B):
     o.append(f'<rect x="{xa - 19}" y="{ya - 22}" width="38" height="{yk - ya + 44}" rx="6" fill="#f4f1e4" stroke="#111" stroke-width="3"/>')
     o += [f'<circle cx="{xa}" cy="{y}" r="9" fill="{c}" stroke="#111" stroke-width="2"/>' for y, c in ((ya, '#ffd84d'), (yk, '#ff8a80'))]
     o += [text(76, 790, 'J1', 25, back=green)]
+    # button on a two-wire lead
+    (xg, yg), (xs, ys) = at('L16'), at('M16')
+    o.append(f'<rect x="{xg - 19}" y="{yg - 22}" width="38" height="{ys - yg + 44}" rx="6" fill="#f4f1e4" stroke="#111" stroke-width="3"/>')
+    for y, c in ((yg, '#8f96a3'), (ys, '#ffd84d')):
+        o.append(line([(xg, y), (875, y)], '#111', 11) + line([(xg, y), (875, y)], c, 7) + f'<circle cx="{xg}" cy="{y}" r="9" fill="{c}" stroke="#111" stroke-width="2"/>')
+    o.append(f'<rect x="868" y="{yg - 21}" width="88" height="88" rx="9" fill="#3a3f4c" stroke="#fff" stroke-width="3"/><circle cx="912" cy="{yg + 23}" r="28" fill="#ffd84d"/>')
+    o += [text(912, yg + 32, 'S1', 25, '#111'), text(736, yg + 32, 'J2', 25, back=green), text(850, 706, 'button on two wires', 22, back=green)]
     o += [text(916, 790, 'Wires 1, 2, 5 and 6 are insulated', 26, '#ffd3cc', back=green), text(916, 828, 'one by one and go nowhere', 26, '#ffd3cc', back=green),
           text(916, 884, 'R3 and J1: photodiode, optional', 26, back=green)]
     return svg(o, 1280, 970)
@@ -188,9 +195,10 @@ def solder():
     o += [f'<circle cx="{at(h)[0]}" cy="{at(h)[1]}" r="16" fill="#fff"/>' for h in ('F23', 'I23')]
     o += [text(134, 404, 'zip tie', back=green), text(318, 275, 'F19: pin 3', back=green), text(318, 519, 'I19: pin 4', back=green), text(525, 275, 'ground', back=green),
           text(622, 427, 'ESP32 GND, H13', 26, '#ffd84d', 'start', green), text(622, 473, 'ESP32 IO27, I13', 26, '#ffd84d', 'start', green),
+          text(622, 657, 'ESP32 IO4, M13', 26, '#ffd84d', 'start', green), text(428, 634, 'J2: button', back=green, anchor='end'),
           text(1022, 427, 'GND, H2', 26, '#ffd84d', 'end', green), text(1022, 611, 'IO33, L2', 26, '#ffd84d', 'end', green), text(1022, 749, '3V3, O3', 26, '#ffb3ab', 'end', green),
           text(830, 795, 'insulated wire O3 to O1', 26, back=green), text(617, 128, 'Joints in column 1 and the red wire: only for the photodiode', 25, back=green),
-          text(617, 174, 'Keep a gap between rows H and I at columns 13 to 15', 25, back=green)]
+          text(617, 174, 'Keep a gap between H and I at columns 13 to 15, and between L16 and M16', 25, back=green)]
     return svg(o, 1280, 940)
 
 
@@ -219,9 +227,12 @@ def circuit():
     for y, s in ((130, '4  SYNC'), (190, '3  DET'), (250, '7, 8  GND')):
         t(290, y + 9, s, anchor='end')
     t(185, 320, '1, 2: 12.9 V, insulate!', 22, fill='#c22'); t(185, 360, '5, 6: insulate', 22)
-    for y, s in ((130, 'IO27'), (250, 'GND'), (480, 'IO33'), (590, '3V3')):
+    for y, s in ((130, 'IO27'), (250, 'GND'), (340, 'IO4'), (480, 'IO33'), (590, '3V3')):
         t(910, y + 9, s, anchor='start')
-    t(1160, 370, 'USB: power', anchor='end')
+    t(1160, 420, 'USB: power', anchor='end')
+    w((640, 340), (890, 340)); w((560, 340), (430, 340)); gnd(430, 340)          # button, open until pressed
+    o.append(f'<circle cx="566" cy="340" r="7" fill="#fff" stroke="{ink}" stroke-width="4"/><circle cx="634" cy="340" r="7" fill="#fff" stroke="{ink}" stroke-width="4"/>')
+    w((562, 320), (638, 320)); w((600, 320), (600, 304)); t(600, 392, 'S1  button')
     w((310, 130), (890, 130)); r(600, 130, 'R2', '1 kΩ')
     w((310, 190), (760, 190), (760, 250)); r(480, 190, 'R1', '220 Ω')
     w((310, 250), (890, 250)); dot(760, 250); gnd(760, 250)

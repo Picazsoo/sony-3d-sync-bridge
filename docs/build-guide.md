@@ -189,6 +189,8 @@ cable and with the photodiode, and the open time follows the Bri'ness menu as in
 
 - **Hold GPIO4 to GND for 2 seconds** to turn it on, and again to go back to 3D. The LED on GPIO2 answers: two quick flashes = 2D, one long flash = 3D. A touch of less than 1.5
   seconds swaps the eyes, when you let go; anything in between does nothing.
+- A push button between GPIO4 and GND is handier than a loose wire. It needs no resistor. On a breadboard, put its two legs in different rows that only connect while it is
+  pressed, one wired to GPIO4 and the other to GND. The [perfboard](perfboard.md) drawings show it as S1.
 - Over serial: `2d on` and `2d off`. The tuning page has a button.
 - In 2D, a short touch or `swap` chooses the other eye's picture. The order for 3D stays as it is.
 - It is not saved: after a restart, and after sleeping, the bridge is in 3D.

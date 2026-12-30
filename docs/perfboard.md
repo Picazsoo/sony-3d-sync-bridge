@@ -6,9 +6,12 @@ one in the [build guide](build-guide.md#3-wiring), which works on the VPL-HW40ES
 A [photodiode](build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next-to-it) can be added, now or later: one more resistor, a short wire and a
 2-pin connector. That circuit worked at the projector on 2026-12-30. Without it, leave those parts out; the firmware is the same.
 
+A [push button](build-guide.md#2d-mode), S1, swaps the eyes with a short press and changes between 3D and 2D when held for 2 seconds. It can be left out as well; touching M16 to L16 with a
+wire does the same.
+
 ## Circuit
 
-![Circuit of the bridge with the optional photodiode](images/perfboard-circuit.png)
+![Circuit of the bridge with the button and the optional photodiode](images/perfboard-circuit.png)
 
 > [!CAUTION]
 > Cable wires 1 and 2 carry **12.9 V**. Insulate each of them separately and connect them to nothing.
@@ -26,6 +29,8 @@ A [photodiode](build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next
 | *Photodiode:* R3 | **10 kΩ**, ¼ W |
 | *Photodiode:* D1 | BPW34 on a twisted pair, up to about 2 m, such as one pair from a network cable |
 | *Photodiode:* J1 | 2-pin connector, 2.54 mm. Or solder the lead straight in. Space next to the ESP32 is tight, so an angled one that points off the board fits best |
+| *Button:* S1 | any push button that closes while pressed, on two wires. No resistor |
+| *Button:* J2 | 2-pin connector, 2.54 mm. Or solder the two wires straight in |
 | Small parts | zip tie, heat-shrink tube or tape, USB cable and charger |
 
 Other original-ESP32 boards work with the same wiring, but their pins are in other places, so these hole numbers do not apply.
@@ -76,9 +81,11 @@ Go by the pin number. Beep each wire from its contact in the plug with a multime
 3. Fit R1 in F14 and F18, and R2 in I14 and I18. Either way round is fine.
 4. Bend R1's lead at F14 down over G14 and H14, and solder it to all three pads.
 5. Solder wires 7 and 8 into G15 and H15, wire 3 into F19 and wire 4 into I19. Join them to their neighbours as drawn.
-6. Drill F23 and I23 to about 3 mm and zip-tie the cable's jacket there.
-7. Do the first two checks below, **then** fit the ESP32. Solder a pin strip into each of its two outermost rows. They go in columns 2
-   and 13, USB at the board's edge. Join H13 to H14 and I13 to I14.
+6. For the button, fit J2 in L16 and M16. Join L16 to H15 along K16, J16, I16 and H16, and M16 to M14 along M15. Keep L16 and M16 apart, and do not touch I14 or I18.
+   The button's two wires can go either way round.
+7. Drill F23 and I23 to about 3 mm and zip-tie the cable's jacket there.
+8. Do the first two checks below, **then** fit the ESP32. Solder a pin strip into each of its two outermost rows. They go in columns 2
+   and 13, USB at the board's edge. Join H13 to H14 and I13 to I14, and with the button M13 to M14.
 
 ### With the photodiode
 
@@ -90,7 +97,7 @@ Go by the pin number. Beep each wire from its contact in the plug with a multime
 ## Check
 
 1. **Unplugged, ESP32 not fitted.** Plug pin 3 to pin 7: about 220 Ω. Plug pin 4 to I14: about 1 kΩ. Pin 4 to pin 7: open. Pins 1 and 2:
-   open to every pad on the board. With the photodiode part: H1 to N1 about 10 kΩ, and N1 to O1 open while nothing is on J1.
+   open to every pad on the board. I14 to H15 must not beep. L16 to M16 beeps only while the button is pressed. With the photodiode part: H1 to N1 about 10 kΩ, and N1 to O1 open while nothing is on J1.
 2. **Plugged into the projector, 3D playing.** Black probe on H14, DC volts. F19: about 0.5 to 0.6 V. I14: about 1.4 V, never above 3.3 V.
    If anything differs, stop.
 3. **Unplugged again, ESP32 fitted.** H14 to I14 must not beep. Then plug in the cable, connect USB and [start 3D](build-guide.md#5-use-it).
@@ -98,7 +105,7 @@ Go by the pin number. Beep each wire from its contact in the plug with a multime
 With the photodiode part and the ESP32 fitted, O1 must not beep to H1 or N1. Then with USB only, O1 to H1 is 3.3 V. If not, the pins of your ESP32 board are in
 another order than drawn: its labels must say `IO33` at L2, `3V3` at O3 and `GND` at H2.
 
-If the depth looks inside out, touch IO4 (hole M13) to GND once.
+If the depth looks inside out, press the button briefly, or touch IO4 (hole M13) to GND.
 
 ## With a socket instead
 
