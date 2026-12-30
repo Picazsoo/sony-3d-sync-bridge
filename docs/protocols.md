@@ -25,7 +25,7 @@ with these codes by us yet.
   rise from 1.060 to 5.221 ms.
 - The paper names the four commands as left open, left closed, right open, right closed, and lists the token lengths as 380, 300, 540, 460 µs.
   It does not say in words that the two lists have the same order.
-- The [3D SYNC port](hw40es-3d-sync-port.md#the-3d-sync-signal) is high for 7.274 ms, 9 µs from the open time at the brightest setting.
+- The [3D SYNC port](hw40es-3d-sync-port.md#the-3d-sync-signal) is high for the same time less 10 µs, at all five settings.
 
 Which codes belong to the left eye and which to the right is taken from the paper; the recordings cannot show it.
 
@@ -34,13 +34,13 @@ Which codes belong to the left eye and which to the right is taken from the pape
 The menu's **3D Glasses Bri'ness** changes only how long each lens is open. 60 Hz content, one left+right pair every 16.683 ms, the right lens
 opens 8.344 ms after the left one, both eyes alike:
 
-| Recording | Setting | Lens open | Both closed between the eyes | Open, share of the brightest |
-|---|---|---|---|---|
-| 1 | max | 7.283 ms | 1.060 ms | 100 % |
-| 2 and 3 | 3 | 5.850 ms | 2.494 ms | 80 % |
-| 4 | 2 | 4.680 ms | 3.664 ms | 64 % |
-| 5 | 1 | 3.773 ms | 4.570 ms | 52 % |
-| 6 | min | 3.123 ms | 5.221 ms | 43 % |
+| Recording | Setting | Lens open | Both closed between the eyes | Open, share of the brightest | 3D SYNC high |
+|---|---|---|---|---|---|
+| 1 | max | 7.283 ms | 1.060 ms | 100 % | 7.273 ms |
+| 2 and 3 | 3 | 5.850 ms | 2.494 ms | 80 % | 5.840 ms |
+| 4 | 2 | 4.680 ms | 3.664 ms | 64 % | 4.670 ms |
+| 5 | 1 | 3.773 ms | 4.570 ms | 52 % | 3.763 ms |
+| 6 | min | 3.123 ms | 5.221 ms | 43 % | 3.113 ms |
 
 The names 3, 2 and 1 are assumed; the order is from the person who recorded it. Recordings 2 and 3 are the same setting. Within a recording the
 open time varies by a few µs. Longer closed times leave the last picture more time to fade, so a darker setting may show less ghosting; that has not

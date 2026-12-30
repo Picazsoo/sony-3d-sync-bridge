@@ -70,9 +70,22 @@ The lens times are what our bridge uses, not something the projector sends.
 High and low are the most common single values, the period is the long-term average. The multimeter readings fit a high
 level of 3.3 V, so the waveform and the voltages agree.
 
-**Probably the lens open time:** at the brightest 3D Glasses Bri'ness setting the projector's own infrared keeps each lens open for
-[7.283 ms](protocols.md#measured-on-the-hw40es), within 9 us of the 7.274 ms the port is high on Standard. The port was measured at that setting too, so
-its high time may well be the open time. It has not been measured at other settings.
+**The high time is the lens open time.** It follows the projector's **3D Glasses Bri'ness** menu. At every setting it is 0.010 ms shorter than the time
+the projector's [own infrared](protocols.md#measured-on-the-hw40es) keeps each lens open. Recorded on 2026-12-30, Standard, 60 Hz content:
+
+| Bri'ness | SYNC high | Lens open, infrared | Difference |
+|---|---|---|---|
+| max | 7.273 ms | 7.283 ms | 0.010 ms |
+| 3 | 5.840 ms | 5.850 ms | 0.010 ms |
+| 2 | 4.670 ms | 4.680 ms | 0.010 ms |
+| 1 | 3.763 ms | 3.773 ms | 0.010 ms |
+| min | 3.113 ms | 3.123 ms | 0.010 ms |
+
+The names 3, 2 and 1 are assumed. Within a recording of 1000 cycles the high time stays within 0.006 ms of its usual value, and the period is the same at
+every setting. **Not known yet:** whether the rising or the falling edge moves when the setting changes, because each setting was a separate recording. The
+port and the infrared were not recorded at the same moment either, so where the lens window lies relative to the edges is not measured.
+
+Raw recordings: [captures/2026-12-30-hw40es-sync-levels](captures/2026-12-30-hw40es-sync-levels), 003 to 007 are max to min.
 
 **Rate follows the content:**
 

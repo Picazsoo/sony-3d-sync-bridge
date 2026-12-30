@@ -14,7 +14,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOKENS = {140: 'open L', 220: 'close R', 300: 'open R', 380: 'close L'}
+TOKENS = {220: 'open L', 140: 'close L', 380: 'open R', 300: 'close R'}
 
 
 class Board:
