@@ -12,7 +12,8 @@ shutil.rmtree(t); shutil.copy(os.path.join(J, '1-gerbers.zip'), W)
 for d in (J, W): shutil.copy(os.path.join(TOP, 'board.png'), os.path.join(d, 'board-picture.png'))
 # JLCPCB draws some parts turned or with another reference point than KiCad: (footprint, turn, shift x, shift y in the footprint's own unrotated frame).
 # Measured from their 3D preview on 2026-12-26; anything not listed sat right on its pads.
-TURN = [('SOT-23-', -90, 0, 0), ('SOT-23', 180, 0, 0), ('SOIC-', 270, 0, 0), ('USB_C_Receptacle_HRO', 0, 0, -1.40), ('ESP32-W', 270, 0, 3.74), ('RJ45_R-RJ45R08P', 180, 0, 0)]
+TURN = [('SOT-23-', -90, 0, 0), ('SOT-23', 180, 0, 0), ('SOIC-', 270, 0, 0), ('USB_C_Receptacle_HRO', 0, 0, -1.40), ('ESP32-W', 270, 0, 3.74), ('RJ45_R-RJ45R08P', 180, 0, 0),
+        ('Osram_BPW34S', 180, 0, 0)]                      # seen in their preview of rev 4 on 2026-12-30: anode and cathode were swapped
 b = pcbnew.LoadBoard(PCB); mm = pcbnew.ToMM; groups, pw, jl = {}, [], []
 for f in sorted(b.GetFootprints(), key=lambda f: (re.sub(r'\d', '', f.GetReference()), int(re.sub(r'\D', '', f.GetReference()) or 0))):
     if not f.HasField('LCSC') or f.IsDNP(): continue
@@ -44,7 +45,7 @@ note(J, "JLCPCB - cart.jlcpcb.com/quote\n\n1. Upload 1-gerbers.zip.\n2. " + BOAR
 3. Switch on PCB Assembly: top side, quantity 2. Pick Standard: the ESP32 module is left out with Economic. Confirm Parts Placement: Yes.
 4. Upload 2-bom.csv and 3-placement.csv.
 5. Every part must be found (%d parts, %d different). J4, J5, J6 and TP1-TP5 are left empty on purpose.
-6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, D5, J1, J2, and D4 on the small piece: its wide lead\n   (cathode) belongs on the larger pad, on the left. If the preview shows it the other way round, turn it by 180 degrees there.
+6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, D5, J1, J2, and D4 on the small piece: its wide lead\n   (cathode) belongs on the larger pad, on the left. The preview marks it C for cathode: C must be on the left, A on the right.
 """ % (len(pw), len(groups)))
 note(W, "PCBWay - pcbway.com, PCB Assembly quote\n\n1. " + BOARD + """
 2. Assembly: turnkey (PCBWay buys the parts), top side, quantity 5. Different parts: %d. SMD parts per board: %d. Through-hole parts per board: %d.

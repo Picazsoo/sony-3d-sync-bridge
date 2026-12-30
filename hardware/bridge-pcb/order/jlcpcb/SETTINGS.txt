@@ -10,4 +10,4 @@ JLCPCB - cart.jlcpcb.com/quote
 4. Upload 2-bom.csv and 3-placement.csv.
 5. Every part must be found (35 parts, 21 different). J4, J5, J6 and TP1-TP5 are left empty on purpose.
 6. Compare the preview with board-picture.png, above all U1 (antenna at the bare end), U2, U3, D1, D2, D3, Q1, Q2, D5, J1, J2, and D4 on the small piece: its wide lead
-   (cathode) belongs on the larger pad, on the left. If the preview shows it the other way round, turn it by 180 degrees there.
+   (cathode) belongs on the larger pad, on the left. The preview marks it C for cathode: C must be on the left, A on the right.

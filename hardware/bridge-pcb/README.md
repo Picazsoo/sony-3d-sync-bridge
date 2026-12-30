@@ -42,8 +42,8 @@ One folder per factory: `order/jlcpcb/` and `order/pcbway/`. Each has the board 
 Before paying:
 
 1. All 21 different parts must be found and in stock. On 2026-12-30 JLCPCB had them all.
-2. In JLCPCB's placement preview, check that U1's antenna points to the bare end of the board, that pin 1 of U1, U2, U3, D1, D2, D5, Q1, Q2 is at the small white triangle, that the USB and RJ45 openings face the board edges, and that D3's cathode is at the closed end of its outline. The turns and shifts in the file were corrected against JLCPCB's own preview on 2026-12-26, with rev 3.
-3. In the same preview, look at **D4 on the small piece: the wide lead is the cathode and belongs on the larger pad, on the left.** Osram's datasheet and the footprint agree on that. JLCPCB's drawing of the part could not be checked.
+2. In JLCPCB's placement preview, check that U1's antenna points to the bare end of the board, that pin 1 of U1, U2, U3, D1, D2, D5, Q1, Q2 is at the small white triangle, that the USB and RJ45 openings face the board edges, and that D3's cathode is at the closed end of its outline. The turns and shifts in the file were corrected against JLCPCB's own preview. On 2026-12-30 all parts of rev 4 but D4 lined up in it.
+3. In the same preview, look at **D4 on the small piece: the wide lead is the cathode and belongs on the larger pad, on the left.** The preview marks the sides: C must be on the left, A on the right. On 2026-12-30 it was the wrong way round there; the placement file now turns it by 180 degrees.
 4. Order the smallest batch.
 
 ## First start
