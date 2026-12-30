@@ -1,0 +1,39 @@
+164590 ms: no signal on the cable
+943 ms: no signal on the cable
+51841 ms: no infrared
+83247 ms: recording 1
+136430 ms: recording 1 broken off: infrared stopped in part 12
+138658 ms: no infrared
+141772 ms: recording 2
+148825 ms: recording 2 broken off: infrared stopped in part 2
+151121 ms: no infrared
+158224 ms: recording 3
+165353 ms: recording 3 broken off: infrared stopped in part 2
+168002 ms: recording 4
+175119 ms: recording 4 broken off: infrared stopped in part 2
+177481 ms: no infrared
+186576 ms: recording 5
+195415 ms: recording 5 broken off: infrared stopped in part 2
+197704 ms: no infrared
+212605 ms: recording 6
+220523 ms: recording 6 broken off: infrared stopped in part 2
+222850 ms: no infrared
+224853 ms: recording 7
+242562 ms: recording 7 broken off: infrared stopped in part 4
+3438 ms: recording 8
+3480 ms: recording 9
+11663 ms: recording 9 broken off: infrared stopped in part 2
+14150 ms: no infrared
+40381 ms: recording 10
+48497 ms: recording 10 broken off: infrared stopped in part 2
+51063 ms: no infrared
+55456 ms: recording 11
+74028 ms: recording 11 broken off: infrared stopped in part 4
+77434 ms: recording 12
+105635 ms: recording 12 broken off: infrared stopped in part 6
+108474 ms: no infrared
+111082 ms: recording 13
+119567 ms: recording 13 broken off: infrared stopped in part 2
+122488 ms: no infrared
+131331 ms: recording 14
+2271 ms: no signal on the cable

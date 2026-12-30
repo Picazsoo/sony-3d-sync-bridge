@@ -98,8 +98,20 @@ to min; edge positions are relative to the rising edge at max:
 So neither edge stays put, nor does the middle, but every window lies within the brightest one. A receiver has to follow the rising edge when it jumps
 and take the open time from the high time. In the change from max to 3 the falling edge moved first, by one cycle.
 
-The port and the infrared were not recorded at the same moment, so where the lens window lies relative to the edges is not measured. Not recorded yet: the
-high time with 24p content.
+### The edges are the lens times
+
+Recorded on 2026-12-30 with the ESP32 switching DET back and forth, so the port and the built-in infrared took turns on one clock while the picture kept
+playing ([how](../firmware/ir_sync_offset_mpy)). Bri'ness on max, going by the high time:
+
+| Content | Period | High | Lens open (infrared) | Left opens after the rising edge | Left closes after the falling edge | Right opens after left |
+|---|---|---|---|---|---|---|
+| 60 Hz | 16.684 ms | 7.273 ms | 7.284 ms | 12 us | 23 us | 8.344 ms |
+| 24p | 20.854 ms | 9.102 ms | 9.113 ms | 15 us | 26 us | 10.428 ms |
+
+Each row is from four switches, which agree within 1 us; the photodiode adds a few us. The cable signal came back within 6 us of its place every time, so
+switching does not disturb the timing. A shift that only the infrared has, the same every time, could not be seen this way. So the port is high while the
+left lens is open. Which codes are the left eye's is taken from a paper, see [protocols.md](protocols.md), and fits the "which eye" note below. The other
+Bri'ness settings were not compared like this. Recordings: [captures/2026-12-30-hw40es-ir-offset](captures/2026-12-30-hw40es-ir-offset).
 
 Raw recordings: [captures/2026-12-30-hw40es-sync-levels](captures/2026-12-30-hw40es-sync-levels), 003 to 007 are max to min, 010 goes through all of them.
 
@@ -110,8 +122,7 @@ Raw recordings: [captures/2026-12-30-hw40es-sync-levels](captures/2026-12-30-hw4
 | 60 Hz, side by side (Google TV) | 59.94 | 16.68 ms | 119.9 |
 | 3D Blu-ray, 24p | 47.95 | 20.85 ms | 95.9, so each film frame is shown twice per eye |
 
-The 60 Hz row comes from the recordings. For the Blu-ray the bridge measured only the rate on 2026-12-26; how long the
-signal is high then has not been recorded.
+Both rows come from recordings. At max the high time is the same share of the period, 43.6 %; the other Bri'ness settings were only recorded at 60 Hz.
 
 **Which eye:** the left eye's picture belongs to the first half of the cycle. Opening the right lens first was inside out
 every time on the projector, see [test-plan.md](test-plan.md). Left first has not been looked at there since.

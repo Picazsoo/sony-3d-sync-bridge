@@ -44,7 +44,8 @@ opens 8.344 ms after the left one, both eyes alike:
 
 The names 3, 2 and 1 are assumed; the order is from the person who recorded it. Recordings 2 and 3 are the same setting. Within a recording the
 open time varies by a few µs. Longer closed times leave the last picture more time to fade, so a darker setting may show less ghosting; that has not
-been compared. Not recorded yet: 24p content.
+been compared. At 24p, max is 9.113 ms open, and the codes start 12 to 15 µs after the 3D SYNC port's edges: see
+[the edges are the lens times](hw40es-3d-sync-port.md#the-edges-are-the-lens-times).
 
 Recordings: [captures/2026-12-30-hw40es-ir](captures/2026-12-30-hw40es-ir), made and read with the
 [infrared grabber](../firmware/ir_capture_mpy). Same file format as the [SYNC recordings](hw40es-3d-sync-port.md#the-3d-sync-signal). In most of them the light

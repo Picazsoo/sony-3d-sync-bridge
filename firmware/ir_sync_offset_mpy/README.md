@@ -1,7 +1,8 @@
 # Infrared against 3D SYNC
 
 Measures how long after the 3D SYNC port's rising edge the projector's **own infrared** opens the lenses. The bridge needs that number for its
-infrared output (`ir shift`). **Tested on made-up recordings only, not used on a projector yet.**
+infrared output (`ir shift`). **Used on a VPL-HW40ES on 2026-12-30:** 12 µs at 60 Hz and 15 µs at 24p, see
+[the results](../../docs/hw40es-3d-sync-port.md#the-edges-are-the-lens-times).
 
 The projector sends its 3D signal either to the port or to its built-in infrared, depending on pin 3 (DET): pulled low = port, open = infrared.
 So the ESP32 switches pin 3 itself while a film keeps playing, records both in turn on one clock, and the PC works out where the cable's pulses
@@ -36,6 +37,8 @@ GPIO4 is only pulled low or let go, never driven high. Pin 3 rests at 3.2 V. The
    | even blink, one second on and one off | finished |
 
    If the signal breaks off, it starts again by itself.
+   Holding the photodiode still by hand is hard: rest it on something. A recording that breaks off is not lost, because switches from several
+   recordings of the same signal are combined.
 4. Press EN/RST for another recording.
 5. `python offset_tool.py COM3 fetch DIR` copies and analyses them.
 

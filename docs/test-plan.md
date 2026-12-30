@@ -85,7 +85,7 @@ first; the default is now `swap 0` and it is saved on our board. Not looked at o
 **Following the Bri'ness menu, 2026-12-30:** the firmware with `follow on` was tried on the HW40ES and reported to work perfectly, with no timing
 adjustment, with about 30 minutes of a 3D Blu-ray. Samsung SSG-5100GB and Sony TDG-BT400A were both tried. Changing
 3D Glasses Bri'ness from max to min during the Blu-ray made the picture clearly darker, so the bridge follows the menu with films too, and there was no
-noticeable crosstalk even at max. All by eye; the high time at 24p has not been recorded. Compared by eye with standard infrared glasses on the
+noticeable crosstalk even at max. All by eye. Compared by eye with standard infrared glasses on the
 projector's own emitter, with the bridge unplugged, the picture looked identical; nothing was measured.
 
 1. Power the ESP32, play 3D, sync the glasses with a short press. LED on = locked.

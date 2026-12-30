@@ -85,10 +85,11 @@ def around(x, p):
     return x - p * round(x / p)
 
 
-def compare(parts):
-    """Offsets of the infrared codes from the cable's rising edge. Raises Refused if the two cannot be tied together safely."""
+def switches(parts):
+    """One set of offsets for each infrared part between two cable parts -> (sets, misses, notes). An infrared part that cannot be
+    read (badly aimed, broken off) is left out with a note; anything wrong with the timing raises Refused."""
     parts = times(parts)
-    sync, ir = {}, {}
+    sync, ir, notes = {}, {}, []
     for n, (kind, e) in enumerate(parts):
         if kind == 's':
             pts = grid([t for t, level in e if level], 'part %d, cable' % (n + 1))
@@ -96,9 +97,14 @@ def compare(parts):
             sync[n] = (pts, st.median(highs))
         else:
             codes, _, used, _ = decode(e)
-            if used < 0.9 * sum(level for _, level in e):
-                raise Refused('part %d, infrared: too many unreadable pulses' % (n + 1))
+            share = used / max(1, sum(level for _, level in e))
+            if share < 0.9:
+                notes.append('part %d left out: %s' % (n + 1, 'only %.0f %% of the infrared pulses are readable' % (100 * share) if e else 'no infrared'))
+                continue
             by = {name: [t for t, c in codes if c == name] for name in ('open L', 'close L', 'open R', 'close R')}
+            if min(len(ts) for ts in by.values()) < 20:
+                notes.append('part %d left out: the infrared broke off' % (n + 1))
+                continue
             ir[n] = {name: grid(ts, 'part %d, infrared %s' % (n + 1, name)) for name, ts in by.items()}
     gaps, misses = [], []
     for n in sorted(ir):
@@ -119,11 +125,19 @@ def compare(parts):
         p, a, _ = line(before + [(i + shift, t) for i, t in after])
         res = {'period': p, 'high': (sync[n - 1][1] + sync[n + 1][1]) / 2}
         for name, pts in ir[n].items():
-            res[name] = st.median(around(t - a, p) for _, t in pts) if name != 'open R' and name != 'close R' else None
-        for name, pts in ir[n].items():          # the median of values near the end of the cycle must not mix both ends
+            # the median of values near the end of the cycle must not mix both ends
             first = around(pts[0][1] - a, p)
             res[name] = first + st.median(around(t - a - first, p) for _, t in pts)
         gaps.append(res)
+    return gaps, misses, notes
+
+
+def compare(parts):
+    """Offsets of the infrared codes from the cable's rising edge. Raises Refused if the two cannot be tied together safely."""
+    return combine(*switches(parts))
+
+
+def combine(gaps, misses, notes=()):
     if len(gaps) < MIN_GAPS:
         raise Refused('only %d usable switches, %d are needed' % (len(gaps), MIN_GAPS))
     p, out = st.median(g['period'] for g in gaps), {'gaps': len(gaps), 'miss': max(misses, key=abs)}
@@ -135,6 +149,7 @@ def compare(parts):
         out[name] = around(st.median(v), p)
     if spread > AGREE:
         raise Refused('the switches disagree by %.0f us: the timing does not survive switching' % spread)
+    out['notes'] = list(notes)
     out.update(period=p, high=st.median(g['high'] for g in gaps), spread=spread)
     for eye in 'LR':
         out['width ' + eye] = (out['close ' + eye] - out['open ' + eye]) % p
@@ -156,6 +171,7 @@ def report(r):
         '  the high half belongs to the %s eye%s' % ({'L': 'left', 'R': 'right'}[first], '' if r['sure'] else ' (NOT CERTAIN: both are about as near)'),
         '  its close code comes %+.0f us from the falling edge; the %s eye opens %.0f us after it' % (close, {'L': 'left', 'R': 'right'}[other], (r['open ' + other] - start) % r['period']),
         '  %d switches agree within %.0f us, the cable signal came back within %.0f us of its place' % (r['gaps'], r['spread'], abs(r['miss'])),
+    ] + ['  ' + n for n in r['notes']] + [
         '  RESULT: ir shift %+.0f, give or take about %.0f us plus a few us of delay in the photodiode' % (start, r['error']),
     ])
 
@@ -173,12 +189,35 @@ def analyse(folder):
     recs = recordings(folder)
     if not recs:
         print('no recordings in ' + folder)
+    same = []                                    # [[recordings, sets, misses]] of the same cycle and high time
     for rec, parts in sorted(recs.items()):
         print('recording %d, %d parts' % (rec, len(parts)))
         try:
-            print(report(compare(parts)))
+            gaps, misses, notes = switches(parts)
         except Refused as e:
             print('  NO RESULT: %s' % e)
+            continue
+        for g, m in zip(gaps, misses):
+            for s in same:
+                if abs(s[1][0]['period'] - g['period']) <= PERIOD_TOL and abs(s[1][0]['high'] - g['high']) <= 20:
+                    break
+            else:
+                s = [[], [], []]
+                same.append(s)
+            s[0].append(rec)
+            s[1].append(g)
+            s[2].append(m)
+        try:
+            print(report(combine(gaps, misses, notes)))
+        except Refused as e:
+            print('\n'.join(['  ' + n for n in notes] + ['  NO RESULT on its own: %s' % e]))
+    for numbers, gaps, misses in same:
+        if len(set(numbers)) > 1:
+            print('recordings %s together, same signal' % ', '.join(map(str, sorted(set(numbers)))))
+            try:
+                print(report(combine(gaps, misses)))
+            except Refused as e:
+                print('  NO RESULT: %s' % e)
 
 
 def main():

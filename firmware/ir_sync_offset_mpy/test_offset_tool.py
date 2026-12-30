@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Checks the comparison on made-up recordings: python test_offset_tool.py"""
+import os
 import random
 import struct
 import offset_tool as t
@@ -104,10 +105,34 @@ def main():
         junk.append(x << 1 | i & 1)
     base = struct.unpack('<I', noise[2][1][-4:])[0] >> 1
     noise[3] = ('i', struct.pack('<4000I', *[((base + (w >> 1)) % (1 << 30)) << 1 | w & 1 for w in junk]))
-    refused('light noise instead of codes', 'unreadable', noise)
+    r = t.compare(noise)
+    assert r['gaps'] == 7 and abs(r['open L']) < 8 and 'part 4 left out' in r['notes'][0], r
+    print('ok    one part with light noise is left out')
+    refused('light noise in most parts', 'usable switches', [noise[3] if k == 'i' and n < 12 else (k, raw) for n, (k, raw) in enumerate(noise)])
+    cut = fake(offset=300)[:8]
+    cut[7] = ('i', b'')
+    r = t.compare(cut)
+    assert r['gaps'] == 3 and abs(r['open L'] - 300) < 8
+    print('ok    recording broken off after part 7')
+    a, b = t.switches(fake(offset=300, rounds=2)), t.switches(fake(offset=302, rounds=1, seed=4))
+    r = t.combine(a[0] + b[0], a[1] + b[1])
+    assert r['gaps'] == 3 and abs(r['open L'] - 300) < 8
+    c = t.switches(fake(offset=600, rounds=1, seed=4))
+    try:
+        t.combine(a[0] + c[0], a[1] + c[1])
+        raise AssertionError('recordings that disagree were combined')
+    except t.Refused as e:
+        print('ok    recordings together; refused if they disagree: %s' % e)
     dead = fake()
     dead[4] = ('s', dead[4][1][:40])
     refused('cable signal breaks off', 'only', dead)
+    recs = t.recordings(os.path.join(t.HERE, '..', '..', 'docs', 'captures', '2026-12-30-hw40es-ir-offset'))
+    r = t.compare(recs[1])
+    assert r['gaps'] == 4 and abs(r['open L'] - 12) < 3 and r['spread'] < 3 and r['first'] == 'L' and abs(r['high'] - 7273) < 3
+    film = [t.switches(recs[n]) for n in (7, 11, 12)]
+    f = t.combine(sum((s[0] for s in film), []), sum((s[1] for s in film), []))
+    assert f['gaps'] == 4 and abs(f['open L'] - 15) < 3 and f['spread'] < 3 and f['first'] == 'L' and abs(f['high'] - 9102) < 3
+    print('ok    recorded from the HW40ES: 60 Hz %+.0f us, film %+.0f us' % (r['open L'], f['open L']))
     print('OK')
 
 
