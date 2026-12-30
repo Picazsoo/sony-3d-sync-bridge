@@ -18,8 +18,8 @@
 // signal for 3 s. "real" ends it. Not kept in flash.
 // LED (GPIO2): on = locked to the projector, slow blink = no 3D signal (lenses stay open).
 // GPIO26 sends Sony's infrared codes at the same time, for infrared glasses: high = LEDs on, through a transistor (never an LED
-// straight on the pin). Commands: ir on|off, ir shift <us> (own shift, 0 = the lens opens at the sync's rising edge, a guess that
-// has not been compared with the projector), ir test (codes at 59.94 Hz without a projector, until "ir on", "ir off" or restart).
+// straight on the pin). Commands: ir on|off, ir shift <us> (own shift from the sync's rising edge, 13 = as measured on the
+// projector's own infrared), ir test (codes at 59.94 Hz without a projector, until "ir on", "ir off" or restart).
 //
 // The Bluetooth sequence follows the 3D Synchronization Profile and what
 // https://github.com/retrorepair/MiSTer-3D-Shutter-Glasses (GPL-2.0-or-later) found out about real glasses. The command
@@ -60,7 +60,7 @@ static void IRAM_ATTR on_edge() {                       // time << 1 | new level
 static const rmt_channel_t IR_CH = RMT_CHANNEL_0;
 static IrSender ir;
 static bool ir_on = true, ir_test = false, ir_ok = false;
-static int32_t ir_shift = 0;
+static int32_t ir_shift = 13;                          // measured on the HW40ES: 12 us at 60 Hz, 15 us at 24p
 static int64_t ir_test_from = 0;
 
 // Runs on the main loop's core, so the Bluetooth controller on the other one is not held up. Takes a few us per cycle.

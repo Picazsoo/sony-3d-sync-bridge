@@ -222,8 +222,8 @@ where its codes match recordings of the projector's own infrared to within 3 us 
 - High means LEDs on. The pin cannot drive infrared LEDs itself: use a transistor, with a 10 kΩ resistor from its base to GND, because the pin floats
   for a moment while the ESP32 starts.
 - It follows the Bri'ness menu and `swap` like Bluetooth does. Without a lock nothing is sent, and it stops half a second after the signal ends.
-- `ir on`, `ir off`; `ir shift 0` moves only the infrared, in µs, negative = earlier. By default the first lens opens at the sync's rising edge.
-  **That is a guess:** the projector's infrared stops while the cable is plugged in, so the two have not been compared.
+- `ir on`, `ir off`; `ir shift 13` moves only the infrared, in µs, negative = earlier. The default, 13, is
+  [measured](hw40es-3d-sync-port.md#the-edges-are-the-lens-times): the projector's own infrared opens the first lens 12 to 15 µs after the sync's rising edge.
 - `ir test` sends the codes at 59.94 Hz without a projector, until `ir on` or `ir off`. `status` shows whether infrared is being sent.
 
 The
