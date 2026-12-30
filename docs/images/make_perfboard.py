@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Draws the pictures of docs/perfboard.md from one list of connections, and checks that list against the circuit.
+"""Draws the pictures of docs/perfboard.md and README.md from one list of connections, and checks that list against the circuit.
 
     python make_perfboard.py [browser]      writes the PNGs next to this file. The browser is Edge or Chrome, used to turn SVG into PNG
 """
@@ -99,14 +99,14 @@ def resistor(a, b, bands):
     return s + ''.join(f'<circle cx="{x}" cy="0" r="8.5" fill="#eef2f6" stroke="#111" stroke-width="3"/>' for x in (0, n)) + '</g>'
 
 
-def parts(two=False, colours=T568B):
-    """two: R2 made of two 2 kΩ next to each other"""
+def parts(two=False, colours=T568B, bare=False):
+    """two: R2 made of two 2 kΩ next to each other. bare: only what the cable build needs"""
     at, green, o = board(False)
     o.append('<rect x="111" y="280" width="552" height="667" rx="13" fill="#161a21"/><rect x="235" y="288" width="304" height="404" rx="6" fill="#2b2f39"/>'
              '<rect x="254" y="388" width="266" height="285" rx="5" fill="#babfc9"/><path d="M258 368V308H304V356H346V308H392V356H434V308H480V356H510" fill="none" stroke="#c8a24b" stroke-width="8"/>'
              '<rect x="318" y="878" width="138" height="82" rx="5" fill="#d5dae2"/>')
     o += [text(387, 555, 'ESP32-WROOM-32', 26, '#161a21'), text(387, 930, 'USB', 29, '#161a21'), text(387, 254, 'antenna end', back=green)]
-    used = {'H2', 'H13', 'I13', 'M13', 'L2', 'O3'}
+    used = {'H13', 'I13'} if bare else {'H2', 'H13', 'I13', 'M13', 'L2', 'O3'}
     for h, n in ESP.items():
         c = int(h[1:])
         if c == 12:
@@ -121,7 +121,7 @@ def parts(two=False, colours=T568B):
                 o.append(text(x + 63, y + 9, n, 22, '#ffd84d', 'start'))
             else:
                 o.append(text(x - 18, y + 9, n, 24, '#ffd84d' if hot else '#c9ced8', 'end'))
-    o += [line([at(h), (at(h)[0] + 58, at(h)[1])], '#ffd84d', 5) for h in ('H2', 'L2')]
+    o += [line([at(h), (at(h)[0] + 58, at(h)[1])], '#ffd84d', 5) for h in ('H2', 'L2') if h in used]
     for pin, d in ((2, 'M1050 362C1000 350 1030 270 1000 196'), (1, 'M1050 366C1020 340 1064 270 1062 196'),
                    (6, 'M1050 424C1010 450 1040 540 1010 596'), (5, 'M1050 428C1030 460 1070 540 1064 596')):
         o.append(cable_wire(d, pin, colours=colours))                     # cut short, with an insulating cap
@@ -134,6 +134,8 @@ def parts(two=False, colours=T568B):
     o.append('<rect x="1045" y="353" width="235" height="84" fill="#7280a8"/>' + line([at('F23'), at('I23')], '#111', 12))
     o += [text(1172, 391, 'network', 25), text(1172, 421, 'cable', 25)]
     for k, (a, b, value, bands) in RESISTORS.items():
+        if bare and k == 'R3':
+            continue
         if k == 'R2' and two:
             (x1, y1), (x2, _) = at(a), at(b)
             o.append(line([(x1, y1), (x1 + 16, y1 + 34), (x2 - 16, y1 + 34), (x2, y1)], '#cfd6df', 6))
@@ -143,6 +145,9 @@ def parts(two=False, colours=T568B):
     o += [text(778, 278, 'R1 220 Ω', back=green), text(915, 300, '3 ' + colours[3][0], 20, back=green), text(778, 548 if two else 516, 'R2: two 2 kΩ' if two else 'R2 1 kΩ', back=green), text(920, 500, '4 blue', 20, back=green),
           text(1138, 500, 'zip tie', 20, back=green), text(830, 401, '7 white/brown', 19, back=green), text(850, 443, '8 brown', 19, back=green),
           text(1000, 170, 2, 24, back=green), text(1062, 170, 1, 24, back=green), text(1031, 136, '12.9 V: insulate!', 24, '#ffb3ab', back=green), text(1010, 642, 6, 24, back=green), text(1064, 642, 5, 24, back=green)]
+    if bare:
+        o += [text(916, 760, 'Two resistors and four wires.', 28, back=green), text(916, 806, 'That is all.', 28, back=green)]
+        return svg(o, 1280, 970)
     o += [text(80, 391, 'R3', 25, back=green)]
     # connector and photodiode lead
     (xa, ya), (xk, yk) = at('N1'), at('O1')
@@ -250,6 +255,44 @@ def circuit():
     return svg(o, 1280, 720)
 
 
+def simple():
+    """The cable build at a glance, for README.md. Not the real pin positions"""
+    ink, o = '#1c2430', ['<rect x="3" y="3" width="1194" height="534" rx="26" fill="#f3f6fc" stroke="#c9d2e6" stroke-width="3"/>']
+
+    def t(x, y, s, size=23, fill=ink, anchor='middle', weight=600):
+        o.append(text(x, y, s, size, fill, anchor, weight=weight))
+    t(600, 58, 'One ESP32, two resistors, one network cable', 36, weight=700)
+    # projector and cable
+    o.append('<rect x="36" y="172" width="200" height="124" rx="22" fill="#2b303b"/><rect x="60" y="292" width="32" height="14" rx="5" fill="#1c2430"/><rect x="180" y="292" width="32" height="14" rx="5" fill="#1c2430"/>'
+             '<circle cx="136" cy="234" r="44" fill="#11151d" stroke="#59606f" stroke-width="7"/><circle cx="136" cy="234" r="25" fill="#33507f"/><circle cx="127" cy="224" r="8" fill="#a9c4f2"/>'
+             '<path d="M236 250H310" stroke="#7280a8" stroke-width="30"/><rect x="226" y="231" width="28" height="38" rx="5" fill="#e0b64d" stroke="#8a6a1c" stroke-width="3"/><rect x="298" y="112" width="60" height="262" rx="10" fill="#7280a8"/>')
+    t(136, 342, 'Sony projector,'); t(136, 372, '3D SYNC port')
+    rows = {4: 150, 3: 225, 7: 290, 8: 335}
+    # ground line first, so that the wires end on it
+    o.append(line([(560, 150), (724, 150)], ink, 6) + line([(560, 225), (650, 225), (650, 335)], ink, 6) + line([(640, 290), (724, 290)], ink, 6))
+    for pin, y in rows.items():
+        o.append(cable_wire(f'M358 {y}H{470 if pin in (4, 3) else 650}', pin, 11))
+        t(328, y + 10, pin, 28, '#fff')
+        t(368, y + 32 if pin == 8 else y - 14, T568B[pin][0], 19, anchor='start')
+    for y, bands, value in ((150, 'nkr', '1 kΩ'), (225, 'rrn', '220 Ω')):
+        o.append(resistor((464, y), (594, y), bands).split('<circle')[0] + '</g>')
+        t(529, y - 23, value, 24, weight=700)
+    o += [f'<circle cx="650" cy="{y}" r="10" fill="{ink}"/>' for y in (290, 335)]
+    # ESP32
+    o.append('<rect x="700" y="100" width="190" height="304" rx="12" fill="#161a21"/><rect x="752" y="112" width="124" height="172" rx="6" fill="#2b2f39"/><rect x="762" y="162" width="104" height="112" rx="5" fill="#babfc9"/>'
+             '<path d="M764 150V124H782V146H800V124H818V146H836V124H862" fill="none" stroke="#c8a24b" stroke-width="5"/><rect x="766" y="384" width="58" height="38" rx="5" fill="#d5dae2" stroke="#8f96a3" stroke-width="2"/>')
+    o += [f'<rect x="711" y="{y - 11}" width="22" height="22" rx="4" fill="#ffd84d"/>' for y in (150, 290)]
+    t(706, 182, 'IO27', 18, '#ffd84d', 'start'); t(728, 320, 'GND', 18, '#ffd84d'); t(814, 226, 'ESP32', 25, '#161a21'); t(795, 409, 'USB', 18, '#161a21'); t(795, 450, 'any USB charger', 22)
+    # Bluetooth and glasses
+    o.append('<g transform="translate(900,226)" fill="none" stroke="#1f55e0" stroke-width="7" stroke-linecap="round">' + ''.join(f'<path d="M{r * .72} {-r * .69}A{r} {r} 0 0 1 {r * .72} {r * .69}"/>' for r in (26, 48, 70)) + '</g>')
+    x, y = 1080, 232
+    o.append(f'<path d="M{x - 88} {y - 18}L{x - 68} {y - 60}M{x + 88} {y - 18}L{x + 68} {y - 60}M{x - 8} {y - 8}Q{x} {y - 16} {x + 8} {y - 8}" stroke="{ink}" stroke-width="9" stroke-linecap="round" fill="none"/>'
+             + ''.join(f'<rect x="{x + 46 * k - 40}" y="{y - 28}" width="80" height="56" rx="16" fill="#4c5f8c" stroke="{ink}" stroke-width="9"/>' for k in (-1, 1)))
+    t(955, 330, 'Bluetooth', 22, '#1f55e0'); t(1080, 306, '3D glasses')
+    t(600, 496, 'Not used: pins 5 and 6, and pins 1 and 2, which carry 12.9 V. Insulate them.', 23, '#b3200e')
+    return svg(o, 1200, 540)
+
+
 def svg(o, w, h):
     return w, h, f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" font-family="Inter,Segoe UI,Arial,sans-serif"><rect width="{w}" height="{h}" fill="#fff"/>{"".join(o)}</svg>'
 
@@ -268,9 +311,12 @@ def save(name, pic, browser):
 if __name__ == '__main__':
     check()
     exe = sys.argv[1] if len(sys.argv) > 1 else EDGE
-    todo = [('perfboard-circuit.png', circuit()), ('perfboard-plug.png', plug()), ('perfboard-plug-t568a.png', plug(T568A)), ('perfboard-parts-side.png', parts()),
+    todo = [('board-simplest.png', parts(bare=True)), ('perfboard-circuit.png', circuit()), ('perfboard-plug.png', plug()), ('perfboard-plug-t568a.png', plug(T568A)), ('perfboard-parts-side.png', parts()),
             ('perfboard-parts-side-t568a.png', parts(colours=T568A)), ('perfboard-solder-side.png', solder())]
     if len(sys.argv) > 2:                                # another folder: the variant with two 2 kΩ for R2
         todo = [(os.path.join(os.path.abspath(sys.argv[2]), 'my-perfboard-parts-side.png'), parts(True))]
+    with open(os.path.join(HERE, 'simple-wiring.svg'), 'w', encoding='utf-8', newline='\n') as f:     # this one stays an SVG
+        w, h, pic = simple()
+        f.write(pic.replace(f'<rect width="{w}" height="{h}" fill="#fff"/>', '').replace(f'width="{w}" height="{h}" font', f'viewBox="0 0 {w} {h}" font', 1) + '\n')
     for n, p in todo:
         save(n, p, exe)

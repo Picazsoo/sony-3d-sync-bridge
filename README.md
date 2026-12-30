@@ -1,25 +1,42 @@
 # Sony 3D sync bridge
 
-A cheap ESP32 board that lets **Bluetooth 3D glasses** work with the **Sony VPL-HW40ES** projector, which on its own only
-drives infrared ones. It takes the timing from the projector's 3D SYNC port, or through a photodiode from the projector's own infrared. The projector is not modified.
+**Watch 3D on a Sony VPL-HW40ES projector with Bluetooth 3D glasses.** The projector itself only drives infrared ones. The projector is not modified.
 
-Only the HW40ES is tested, but several other Sony projectors have the same kind of port: see [which projectors](#which-projectors).
+![Wiring: pin 4 of the network cable goes through a 1 kΩ resistor to IO27 of the ESP32, pin 3 through 220 Ω to GND, pins 7 and 8 straight to GND. Pins 1 and 2 carry 12.9 V and stay unused](docs/images/simple-wiring.svg)
 
-```
-HW40ES 3D SYNC port (RJ45, pin 4)  ──┐
-                                     ├──►  ESP32  ──►  Bluetooth 3D broadcast  ──►  any number of glasses
-HW40ES infrared  ──►  photodiode  ───┘
-      └──►  infrared glasses, at the same time (only without the cable)
-```
+*Wiring picture, not the real pin positions. The colours are T568B: check your cable with a multimeter.*
 
-**It works:** 3D Blu-rays play with Samsung SSG-5100GB and Sony TDG-BT400A glasses. They sync quickly and stay in step across restarts.
-The projector's own **3D Glasses Bri'ness** menu sets how long the lenses open, as it does for infrared glasses.
+- **Works with** Samsung SSG-5100GB and Sony TDG-BT400A glasses, tried with 3D Blu-rays.
+- **Infrared glasses at the same time**, with an optional photodiode instead of the cable.
+- **Follows the projector's 3D Glasses Bri'ness menu**, as infrared glasses do.
+- **2D mode** for anyone who does not want depth, while the film plays in 3D.
+- **Goes to sleep** after 5 minutes without 3D, so that the glasses can switch off. Not yet confirmed with glasses.
 
-**Infrared and Bluetooth glasses together:** with the photodiode instead of the cable, the projector keeps its own infrared on, and both kinds showed 3D
-at the same time on 2026-12-30. It takes one photodiode and one resistor, see
-[the optional part of the build guide](docs/build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next-to-it).
+## What you need
 
-**To build one, follow the [build guide](docs/build-guide.md).** There are three builds with the same firmware and no settings to change:
+- an ESP32 board ([which one](#which-esp32))
+- two resistors: 1 kΩ, and 200 or 220 Ω
+- an old network cable with one plug cut off
+- a breadboard or a small perfboard, and a USB charger
+
+Then wire it, program the ESP32 over USB, plug the cable into the projector and start 3D.
+
+**➡️ [Build guide](docs/build-guide.md)**, from the parts to the first film  
+**➡️ [Perfboard version](docs/perfboard.md)**, hole by hole
+
+> [!WARNING]
+> The 3D SYNC port looks like a network socket but is not one. **Pins 1 and 2 carry about 12.9 V**, which destroys an
+> ESP32. Read the wiring section before you connect anything, and never plug network equipment into this port.
+
+<!-- PHOTO of the finished board goes here. Remove its location and other metadata before committing it. -->
+
+<img src="docs/images/board-simplest.png" width="640" alt="Drawing of the simplest board: an ESP32, two resistors and a cut network cable">
+
+*The whole thing on a perfboard, as a drawing. This layout has not been confirmed as built; the circuit works on a breadboard.*
+
+## Three ways to build it
+
+The same firmware for all, with no settings to change:
 
 | Build | Parts besides the ESP32 board | Works with |
 |---|---|---|
@@ -27,16 +44,17 @@ at the same time on 2026-12-30. It takes one photodiode and one resistor, see
 | Photodiode only | BPW34 photodiode, 10 kΩ resistor, two wires | Bluetooth and infrared glasses together |
 | Both | all of the above | cable plugged in: Bluetooth. Unplugged: both kinds. The bridge changes over by itself |
 
-The [perfboard page](docs/perfboard.md) shows a simple soldered version hole by hole.
-
-> [!WARNING]
-> The 3D SYNC port looks like a network socket but is not one. **Pins 1 and 2 carry about 12.9 V**, which destroys an
-> ESP32. Read the wiring section before you connect anything, and never plug network equipment into this port.
+The photodiode sits at the projector's infrared window, see [the optional part of the build guide](docs/build-guide.md#optional-a-photodiode-instead-of-the-cable-or-next-to-it).
 
 ## Which projectors
 
 **Only the VPL-HW40ES has been measured and tested.** The others are listed because Sony's specifications or manuals, or an accessory
 maker, show the same kind of port. Except for the HW30ES, the pinout has not been compared, and none of their signals has been measured.
+
+The VPL-HW30ES, HW35ES, HW50ES, HW55ES, HW58ES, VW95ES, VW1000ES, VW1100ES and GT100 should work too. Models from the HW45ES on mostly drive Bluetooth glasses themselves.
+
+<details>
+<summary><b>All models, with sources</b></summary>
 
 | Projector | RJ45 3D sync port | Expectation |
 |---|---|---|
@@ -52,6 +70,8 @@ maker, show the same kind of port. Except for the HW30ES, the pinout has not bee
 | VPL-GT100 | [yes](https://pdf.myprojectorlamps.com/projector-manuals/pdf/SONY/VPL-GT100.pdf) | should work, [same emitter](https://www.sony.jp/video-projector/products/TMR-PJ2/compatible.html) |
 | VPL-HW45ES, HW65ES, VW300ES and most later models | not needed | **no bridge needed**: they drive Bluetooth glasses such as the Sony TDG-BT500A themselves. See [Sony's list](https://www.sony.com/electronics/support/articles/00276204) |
 | VPL-XW6000ES, XW7000ES | no, a 3.5 mm "3D SYNC OUT" jack | may work with other wiring: the leaflet of Hi-Shock's 3D RF Pro emitter lists cables for these and for the HW40ES, so the sync signal is probably similar. A home-made cable for that emitter uses a mono plug, apparently with sync on the tip and ground on the sleeve. Whether the signal is 3.3 V or 5 V is unknown, so measure first |
+
+</details>
 
 The bridge is for Sony projectors that only drive infrared glasses (TDG-PJ1 in Sony's list).
 
