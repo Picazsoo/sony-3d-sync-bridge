@@ -19,16 +19,17 @@ TRACKS = [  # net, layer, width, points
  ('IO33', F_Cu, .3, [(2.9, 13.21), (4.17, 14.48), (7.4, 14.48)]), ('IO33', F_Cu, .3, [(7.4, 14.48), (7.4, 10.4), (8.55, 9.25), (13.6, 9.25), (15.2, 10.85), (15.2, 14.48), (18.88, 14.48), (19.2, 14.16), (21.2, 12.16), (23.5, 12.16)]),
  ('+3V3', F_Cu, .3, [(2.9, 18.29), (4.17, 17.02), (7.4, 17.02), (7.4, 21.1), (8.55, 22.25), (13.6, 22.25), (15.2, 20.65), (15.2, 17.02)]),
  ('+3V3', B_Cu, .3, [(15.2, 17.02), (19.23, 21.05), (24.77, 21.05), (26.04, 19.78)]),
+ ('IO18', B_Cu, .3, [(26.04, 9.62), (27.31, 8.35), (52.15, 8.35), (56, 4.5)]),
  ('IO27', F_Cu, .3, [(51.44, 4.54), (56, 9.1), (56, 9.2), (56, 13.0)]),
  ('SYNC_IN', F_Cu, .3, [(66.16, 9.2), (67.6, 10.64), (67.6, 15.83), (71, 19.23)]), ('SYNC_IN', F_Cu, .3, [(66.16, 13.0), (67.6, 14.44)]), ('SYNC_IN', F_Cu, .3, [(71, 19.23), (71.762, 19.992), (80.22, 19.992)]),
  ('DET', B_Cu, .3, [(66.16, 4.5), (68.3, 6.64), (68.3, 13.99), (71, 16.69), (77.6, 16.69), (78.4, 17.49), (78.4, 24.6), (79.2, 25.4), (82.6, 25.4), (83.5, 24.5), (83.5, 20.472), (82, 18.972)]),
  ('IO4', F_Cu, .3, [(51.44, 14.7), (54.04, 17.3), (57.5, 17.3), (64, 17.3), (66.3, 19.6), (66.3, 24.84), (63.54, 27.6)]),
 ]
 T = [  # text, x, y, size
- ('^ ANTENNA ^', 37.5, 2.2, 1), ('sticks out over the edge', 37.5, 7.1, .8), ('D1 mini ESP32', 37.5, 9.4, 1.3), ('pin names must', 37.5, 14.2, .9), ('match your board', 37.5, 15.9, .9), ('USB this end', 37.5, 29.6, 1),
- ('GND', 29.3, AY, .9), ('IO33', 29.7, 12.16, .9), ('3V3', 29.3, 19.78, .9), ('GND', 45.6, AY, .9), ('IO27', 45.2, 4.54, .9), ('IO4', 45.6, 14.7, .9),
- ('R1  220', 61.1, 2.3, .9), ('R2  1k', 61.1, 7.0, .9), ('R4: only for 2 x 2k', 61.1, 15.2, .8), ('EYES / hold: 2D', 61, 24.9, .8), ('BTN', 62.3, 30.2, .8),
- ('3D SYNC', 76, 30.2, .9), ('1 and 2: 12.9 V!', 77, 7.4, 1.1), ('cover, join to nothing', 77.4, 9.2, .8), ('HW40ES 3D bridge', 76, 2.6, 1), ('plug-in rev 1', 76, 4.5, 1),
+ ('^ ANTENNA ^', 37.5, 2.2, 1), ('sticks out over the edge', 37.5, 7.1, .8), ('D1 mini ESP32', 39.4, 9.4, 1.3), ('pin names must', 37.5, 14.2, .9), ('match your board', 37.5, 15.9, .9), ('USB this end', 37.5, 29.6, 1),
+ ('GND', 29.3, AY, .9), ('IO18', 29.7, 9.62, .9), ('IO33', 29.7, 12.16, .9), ('3V3', 29.3, 19.78, .9), ('GND', 45.6, AY, .9), ('IO27', 45.2, 4.54, .9), ('IO4', 45.6, 14.7, .9),
+ ('R1  220', 61.1, 2.3, .9), ('R2  1k', 61.1, 7.0, .9), ('R4: only for 2 x 2k', 61.1, 15.2, .8), ('EYES / hold: 2D', 60.7, 24.2, .8), ('2x: cable or IR', 60.7, 25.5, .8), ('BTN', 62.3, 30.2, .8),
+ ('3D SYNC', 76, 30.2, .9), ('1 and 2: 12.9 V!', 77, 7.4, 1.1), ('cover, join to nothing', 77.4, 9.2, .8), ('HW40ES 3D bridge', 76, 2.6, 1), ('plug-in rev 2', 76, 4.5, 1),
  ('R3 10k', 18.4, 1.9, .8), ('IR', 15.2, 12.3, .8), ('3V3', 15.2, 19.2, .8), ('IR', 7.4, 12.3, .8), ('3V3', 7.4, 19.2, .8), ('K', -.1, 18.29, .9), ('A', -.1, 13.21, .9)]
 T += [(str(i + 1), 68.7, CY - 8.89 + 2.54 * i, .9) for i in range(8)]
 BACK = [('1+2 of the 3D SYNC', 37.5, 10, .9), ('port carry 12.9 V.', 37.5, 11.7, .9), ('Not connected here.', 37.5, 13.4, .9), ('Not built or tested', 37.5, 17, .9), ('Sensor:', 4.3, 10.0, .8), ('cut off,', 4.3, 11.2, .8), ('join 3V3', 4.3, 20.4, .8), ('and IR', 4.3, 21.6, .8)]
@@ -81,7 +82,7 @@ for layer in (F_Cu, B_Cu):                                # ground on both sides
     b.Add(z)
 for i in [*b.GetFootprints(), *b.GetTracks(), *b.GetDrawings(), *b.Zones()]: i.Move(P(60, 60))              # away from the sheet's corner, for the 1:1 print
 b.BuildConnectivity(); pcbnew.ZONE_FILLER(b).Fill(b.Zones())
-b.GetTitleBlock().SetTitle('HW40ES 3D bridge, plug-in board for the D1 mini ESP32'); b.GetTitleBlock().SetRevision('1')
+b.GetTitleBlock().SetTitle('HW40ES 3D bridge, plug-in board for the D1 mini ESP32'); b.GetTitleBlock().SetRevision('2')
 pcbnew.SaveBoard(os.path.join(OUT, 'plug-in.kicad_pcb'), b)
 rules = {'min_clearance': .2, 'min_track_width': .25, 'min_through_hole_diameter': .3, 'min_copper_edge_clearance': .3, 'min_hole_to_hole': .5, 'min_hole_clearance': .2, 'min_resolved_spokes': 1}
 json.dump({'meta': {'filename': 'plug-in.kicad_pro', 'version': 3}, 'board': {'design_settings': {'rules': rules, 'rule_severities': {'npth_inside_courtyard': 'warning'}, 'meta': {'version': 2}}},
