@@ -34,6 +34,10 @@ Then wire it, program the ESP32 over USB, plug the cable into the projector and 
 
 *The finished bridge. Yellow labels mark optional parts. [A labelled close-up of the board](docs/perfboard.md) is on the perfboard page.*
 
+<img src="hardware/perfboard-box/box-closed.png" width="480" alt="Drawing of the closed box: 3D glasses on the lid, with air slots in the left lens and a red button in the right one">
+
+*A [3D-printed box](hardware/perfboard-box) for it, with the files to print.*
+
 <img src="docs/images/board-simplest.png" width="640" alt="Drawing of the simplest board: an ESP32, two resistors and a cut network cable">
 
 *Without the optional parts it is even less: the same layout as a drawing.*
@@ -134,6 +138,7 @@ Count the glasses too: they can cost more than the emitter. See [which glasses s
 - `firmware/ir_capture_mpy/` MicroPython recorder for the projector's own infrared signal, with a photodiode, and its PC tool
 - `firmware/ir_sync_offset_mpy/` compares the projector's own infrared with the sync pin, to time the bridge's infrared output
 - `firmware/sync_capture/` an earlier recorder, never compiled or used
+- `hardware/perfboard-box/` a 3D-printable box for the perfboard
 - `hardware/bridge-pcb/` the factory-made board
 - `tools/glasses_test/` visible test patterns for glasses, without the projector
 
