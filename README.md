@@ -22,7 +22,8 @@
 Then wire it, program the ESP32 over USB, plug the cable into the projector and start 3D.
 
 **➡️ [Build guide](docs/build-guide.md)**, from the parts to the first film  
-**➡️ [Perfboard version](docs/perfboard.md)**, hole by hole
+**➡️ [Perfboard version](docs/perfboard.md)**, hole by hole  
+**➡️ [How it works](docs/how-it-works.md)**, with pictures of both signals
 
 > [!WARNING]
 > The 3D SYNC port looks like a network socket but is not one. **Pins 1 and 2 carry about 12.9 V**, which destroys an
