@@ -9,6 +9,7 @@
 - **Works with** Samsung SSG-5100GB and Sony TDG-BT400A glasses, tried with 3D Blu-rays.
 - **Infrared glasses at the same time**, with an optional photodiode instead of the cable.
 - **Follows the projector's 3D Glasses Bri'ness menu**, as infrared glasses do.
+- **One button for both kinds of glasses**: with one more wire, a double press changes between the cable and the projector's own infrared. New, not yet tried at the projector.
 - **2D mode** for anyone who does not want depth, while the film plays in 3D.
 - **Goes to sleep** after 5 minutes without 3D, so that the glasses can switch off. Not yet confirmed with glasses.
 

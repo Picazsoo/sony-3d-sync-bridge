@@ -145,21 +145,22 @@ class Inputs {
  public:
   Input cable; IrInput light; Source source;
   bool loop = false;                                       // the bridge listens to its own codes, for a test
+  bool released = false;                                   // the bridge has let go of the plug's DET pin: no sync should come by cable
   bool fitted = false;                                     // a photodiode has heard codes at some time; without one all stays as with the cable alone
   static const int64_t OURS = 40000;                       // light this soon after our own codes may be ours
 
   Input &in() { return source.ir ? (Input &)light : cable; }
-  // Is there timing to pass on? With a photodiode the cable may be hanging loose, so its signal has to look like a sync.
+  // Is there timing to pass on? With a photodiode, or after letting go of DET, the cable may be hanging loose, so its signal has to look like a sync.
   bool locked(int64_t now) {
-    return in().lock.locked(now) && (source.ir || test_ || !fitted || source.mode == Source::CABLE || Source::real_sync(cable, now));
+    return in().lock.locked(now) && (source.ir || test_ || (!fitted && !released) || source.mode == Source::CABLE || Source::real_sync(cable, now));
   }
   void edge(int64_t t, bool level) { Source::cable_edge(cable, t, level); }
 
-  // How long our own infrared output may go on, going by the cable's last edge. With auto and a photodiode, silence means that the
-  // cable may be unplugged: stop soon, so that the photodiode hears the projector and not us.
+  // How long our own infrared output may go on, going by the cable's last edge. With auto and a photodiode, or after letting go of
+  // DET, silence means that the projector may be using its own infrared: stop soon, so that the photodiode hears the projector and not us.
   int64_t send_until(int64_t now, bool test_signal) {
     if (source.ir || !locked(now)) return 0;
-    return (now < cable.lock.last() ? now : cable.lock.last()) + (fitted && source.mode == Source::AUTO && !test_signal ? Source::LIVE : 500000);
+    return (now < cable.lock.last() ? now : cable.lock.last()) + (((fitted && source.mode == Source::AUTO) || released) && !test_signal ? Source::LIVE : 500000);
   }
   void sending(int64_t now) { sent_ = now; if (!loop && !source.ir) light.reset(); }     // call while our own output is on
 

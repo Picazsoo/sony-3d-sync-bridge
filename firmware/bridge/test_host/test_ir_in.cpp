@@ -51,6 +51,7 @@ struct Scene {
   std::function<void(std::vector<std::pair<double, bool>> &)> hum;           // more edges on GPIO27
   double lose = 0, width = 34, dead = 0;                                     // share of codes lost; pulse width; s for changing over
   Source::Mode mode = Source::AUTO; bool swap = false, output = true;
+  std::function<bool(double)> let_go = [](double) { return false; };         // s -> the bridge lets go of DET
   bool diode = true, fitted = true;                                          // photodiode there; and known from an earlier run
 };
 struct Result {
@@ -74,7 +75,7 @@ static Result play(const Scene &sc) {
       for (auto &x : c) if (rnd() >= sc.lose) code(lit, x.t + 2 * rnd(), x.gap, sc.width);
     }
   }
-  if (!sc.diode) lit.clear();
+  if (!sc.diode) lit.clear();                              // cable in, DET let go of: as if it were unplugged
   if (sc.noise) sc.noise(lit);
   if (sc.hum) sc.hum(wire);
   std::sort(wire.begin(), wire.end());
@@ -83,7 +84,7 @@ static Result play(const Scene &sc) {
   Inputs *in = new Inputs; in->source.mode = sc.mode; in->fitted = sc.fitted; BtClock c; Shutter sh; Settings set; set.swap = sc.swap;
   size_t iw = 0, il = 0, ir = 0; double next_b = 0, next_c = 0, next_own = 0, blank_from = -1;
   for (double t = 1000; t < end; t += 1000) {              // one turn of the main loop
-    int64_t now = (int64_t)t;
+    int64_t now = (int64_t)t; in->released = sc.let_go(t / 1e6);
     for (; iw < wire.size() && wire[iw].first <= t; iw++) in->edge((int64_t)wire[iw].first, wire[iw].second);
     bool sending = sc.output && now < in->send_until(now, false);
     if (sending) {
@@ -189,6 +190,17 @@ static void scenes() {
   { Scene s; s.seconds = 40; s.plugged = [](double) { return true; }; s.film = [](double t) { return t > 10 && t < 25; }; Result a = play(s);
     CHECK(a.first > 11e6 && a.first < 11.4e6 && a.last < 25.6e6 && !a.used[1] && !a.sent_on_light, "cable in, 2D, 3D, 2D: locks %.1f s after 3D starts, lenses open %.1f s after it ends", a.first / 1e6 - 10, a.last / 1e6 - 25); }
   { Scene s; s.seconds = 40; s.plugged = [](double) { return true; }; s.film = [](double) { return false; }; Result a = play(s); CHECK(a.first < 0, "cable in, only 2D: no lock"); }
+  puts("cable stays in, the button changes over");
+  for (double dead : {0., 0.2, 1.}) for (int out = 0; out < 2; out++) for (int diode = 0; diode < 2; diode++) {
+    Scene s; s.seconds = 60; s.dead = dead; s.output = out; s.diode = s.fitted = diode; s.let_go = [](double t) { return (t > 15 && t < 30) || t > 45; }; s.plugged = [s](double t) { return !s.let_go(t); }; Result a = play(s);
+    if (diode && dead == 1.) CHECK(!a.wrong_eye && a.worst < 60 && !a.sent_on_light && a.sources == "ICI" && a.longest_blank < 2.5e6, "with photodiode, %.1f s without a signal%s: lenses open for %.1f s, then right again", dead, out ? "" : ", own output off", a.longest_blank / 1e6);
+    else if (diode) CHECK(fine(a) && a.grids == 1 && !a.sent_on_light && a.sources == "ICI", "with photodiode (%.1f s without a signal%s): never blank, lens error %.0f us, sources %s", dead, out ? "" : ", own output off", a.worst, a.sources.c_str());
+    else CHECK(!a.used[1] && !a.wrong_eye && a.worst < 60 && a.longest_blank > 13e6 && a.longest_blank < 16e6 + dead * 1e6 && a.last < 45.7e6, "without photodiode (%.1f s without a signal): lenses open %.1f s after letting go, back %.1f s after the change", dead, a.last / 1e6 - 45, (a.longest_blank - 14.5e6) / 1e6); }
+  { Scene s; s.seconds = 40; s.plugged = [](double) { return true; }; s.diode = s.fitted = false; Result a = play(s); s.let_go = [](double t) { return t > 10 && t < 20; }; Result b = play(s);
+    CHECK(fine(a) && a.error == b.error && a.blank == b.blank && a.sent == b.sent, "resistor still on GND: the button changes nothing, the same in every beacon"); }
+  { Scene s; s.seconds = 30; s.diode = s.fitted = false; s.let_go = [](double) { return true; }; s.film = [](double) { return false; };
+    s.hum = [](std::vector<std::pair<double, bool>> &e) { for (double t = 1000; t < 30e6; t += 20000) { e.push_back({t + 20 * rnd(), true}); e.push_back({t + 10000 + 20 * rnd(), false}); } }; Result a = play(s);
+    CHECK(a.first < 0, "let go, 50 Hz hum on the cable's wire: no lock"); }
   auto hum = [](double p, double w, double jit) { return [=](std::vector<std::pair<double, bool>> &e) { for (double t = 1000; t < 40e6; t += p) { double x = t + jit * rnd(); e.push_back({x, true}); e.push_back({x + w, false}); } }; };
   const struct { const char *name; double p, w, jit; } hums[] = {{"50 Hz hum", 20000, 10000, 20}, {"100 Hz hum", 10000, 5000, 10}, {"60 Hz spikes", 16683.522, 20, 4}, {"60 Hz, 1 ms pulses", 16683.522, 1000, 4}, {"random", 1700, 300, 1500}};
   for (auto &h : hums) for (int film = 0; film < 2; film++) { Scene s; s.seconds = 30; s.hum = hum(h.p, h.w, h.jit); s.film = [film](double) { return film == 1; }; Result a = play(s);

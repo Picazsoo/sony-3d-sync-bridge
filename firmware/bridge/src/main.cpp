@@ -3,12 +3,15 @@
 //
 //   RJ-45 pin 4 (EMIT_SYNC) -> 1 kOhm -> GPIO27      RJ-45 pin 7/8 -> GND
 //   RJ-45 pin 3 (EMIT_DET)  -> ~200 Ohm -> GND       RJ-45 pins 1/2 carry 12.9 V: never connect them here
+//                              or -> ~200 Ohm -> GPIO18 instead of GND: then the button can change between the cable and the projector's
+//                              own infrared while the cable stays in. GPIO18 only pulls down or lets go, it is never driven high.
 //
 // Tuning page (off by default, not tried with glasses yet): send "wifi on" over serial, join "HW40ES-3D" (password
 // "3dglasses") and open http://192.168.4.1. Wi-Fi shares the radio with the glasses' broadcast, so it turns itself
 // off 10 minutes after the last use.
 // Without a PC: touch one of these pins to GND with a jumper wire (hold to repeat):
-//   GPIO25 = lenses open later, GPIO32 = earlier (250 us steps), GPIO4 = swap the eyes when let go, or held for 2 s: 2D and back
+//   GPIO25 = lenses open later, GPIO32 = earlier (250 us steps), GPIO4 = swap the eyes when let go, held for 2 s: 2D and back,
+//   touched twice: cable or the projector's own infrared (needs the resistor on GPIO18)
 // 2D mode ("2d on", "2d off"): both lenses open for the same eye's picture. "swap" then takes the other eye's. Starts off. Only for
 // Bluetooth: our own infrared output stays 3D.
 // Serial (115200): follow on|off, shift <us>, width <us>, swap, wifi on|off, sim, real, status. Settings are kept in flash.
@@ -26,6 +29,8 @@
 // anode -> GPIO33 and 10 kOhm to GND. It is optional, as is the cable: "source auto" (default) uses the cable while it carries a sync, else the photodiode;
 // "source cable" or "source ir" fixes it. Our own infrared output is silent while the photodiode is in use. "ir loop" feeds our codes
 // back in through the chip, a test without any wiring; "real" ends it.
+// "emitter cable" (default) pulls DET down, so the projector sends its sync to the cable and stops its infrared. "emitter projector" lets go
+// of it, as if the cable were unplugged. The source then follows by itself. Kept in flash. With the resistor on GND it changes nothing.
 // GPIO26 sends Sony's infrared codes at the same time, for infrared glasses: high = LEDs on, through a transistor (never an LED
 // straight on the pin). Commands: ir on|off, ir shift <us> (own shift from the sync's rising edge, 13 = as measured on the
 // projector's own infrared), ir test (codes at 59.94 Hz without a projector, until "ir on", "ir off" or restart).
@@ -56,6 +61,7 @@ extern "C" bool btInUse() { return true; }      // keep the controller's memory
 
 static const int SYNC_PIN = 27, SIM_PIN = 14, LED_PIN = 2;
 static const int LATER_PIN = 25, EARLIER_PIN = 32, SWAP_PIN = 4, IR_PIN = 26;
+static const int DET_PIN = 18;                          // open drain. Not a pin that the chip reads at reset
 #ifndef LIGHT_GPIO
 #define LIGHT_GPIO 33                                   // photodiode, optional
 #endif
@@ -206,7 +212,7 @@ static void light_loop(uint32_t ms) {
 
 // "pins": looks for shorts with nothing but the chip's weak pull resistors, then restarts. Network cable unplugged.
 static void check_pins() {
-  static const int pins[] = {SYNC_PIN, LIGHT_PIN, SWAP_PIN, LATER_PIN, EARLIER_PIN, IR_PIN, SIM_PIN};
+  static const int pins[] = {SYNC_PIN, LIGHT_PIN, SWAP_PIN, LATER_PIN, EARLIER_PIN, IR_PIN, SIM_PIN, DET_PIN};
   static const int N = sizeof(pins) / sizeof(*pins);
   int bad = 0; bool stuck[N] = {};
   auto low = [](int p) { return p == LIGHT_PIN; };                          // the photodiode's 10 kOhm holds it low
@@ -328,7 +334,8 @@ static BtClock btclk;
 static Shutter shutter;
 static Settings set_, use_;                             // what was set, and what is in use now
 static Preferences prefs;
-static uint32_t answer_from = 0; static bool answering = false;      // the LED shows the change to 2D or 3D
+static uint32_t answer_from = 0; static bool answering = false;      // the LED shows what was changed
+static Answer answer_ = TO_3D;
 static uint32_t save_at = 0, beacons = 0;
 static double seen_period = 0;                          // last projector signal, kept in flash for reading later
 static bool bt_ok = false;
@@ -392,8 +399,20 @@ static void changed() {
 static void flat(bool on) {
   if (on == set_.flat) return;
   set_.flat = on; update_use();
-  answering = true; answer_from = millis();
+  answering = true; answer_from = millis(); answer_ = on ? TO_2D : TO_3D;
   Serial.println(on ? "2D: both eyes see the same picture" : "3D");
+}
+
+// Pull DET down: the projector takes the bridge for an emitter and sends its sync to the cable. Let go: it uses its own infrared.
+static void det(bool projector) {
+  inputs.released = projector;
+  digitalWrite(DET_PIN, projector ? HIGH : LOW);         // open drain: HIGH = let go
+}
+
+static void emitter(bool projector) {
+  if (projector != inputs.released) { det(projector); save_at = millis() + 3000; }
+  answering = true; answer_from = millis(); answer_ = projector ? TO_INFRARED : TO_CABLE;
+  Serial.println(projector ? "emitter projector: its own infrared, as without the cable" : "emitter cable: the projector sends its sync to the bridge");
 }
 
 // In 2D this chooses the picture and leaves the 3D order alone
@@ -437,6 +456,7 @@ static void status() {
   Serial.printf("source %s, using %s%s | photodiode %s: %s, %d codes/s, unread pulses %u, overflows %u\n", names[source_.mode],
                 sync_pin == SIM_PIN ? "the test signal" : source_.ir ? "infrared" : "the cable", inputs.carrying(now) ? ", carrying on without it" : "",
                 !rx_ok ? "FAILED" : inputs.fitted ? "ok" : "never heard", share, light_.rate(), light_.bad, rx_errors);
+  Serial.printf("emitter %s, GPIO%d reads %d\n", inputs.released ? "projector" : "cable", DET_PIN, digitalRead(DET_PIN));
   if (rx_loop && light_.lock.locked(now)) {              // the codes start at ir_test_from; the virtual edge belongs 13 us before
     double x = light_.lock.edge() + IrInput::OPEN - (double)ir_test_from; x -= floor(x / 16683.5 + 0.5) * 16683.5;
     Serial.printf("ir loop: received %.0f us late, open for %.0f us\n", x, light_.high.value(now) + IrInput::CLOSE - IrInput::OPEN);
@@ -507,6 +527,7 @@ static void command(String s) {
     source_.mode = s.endsWith("auto") ? Source::AUTO : s.endsWith("cable") ? Source::CABLE : Source::IR;
     save_at = millis() + 3000; Serial.println(s);
   }
+  else if (s == "emitter cable" || s == "emitter projector") emitter(s.endsWith("projector"));
   else if (s == "ir loop") {                             // our own codes back in through the chip, no wire needed. Not kept in flash
     if (sync_pin != SYNC_PIN) command("real");
     rx_loop = true; rx_from(IR_PIN); light_.reset(); command("ir test");
@@ -528,7 +549,7 @@ static void command(String s) {
   else if (s == "sim") { use_pin(SIM_PIN); Serial.println("using the built-in 60 Hz test signal"); }
   else if (s == "real") { light_test = false; if (light_self) { light_self = false; rx_from(LIGHT_PIN); } if (rx_loop) { rx_loop = source_.ir = false; ir_test = false; update_ir(); rx_from(LIGHT_PIN); light_.reset(); inputs.sending(esp_timer_get_time()); } lamp = false; sim_hz = 60; gap_end = 0; ledc_timer_resume(LEDC_HIGH_SPEED_MODE, LEDC_TIMER_0); ledcDetachPin(LED_PIN); pinMode(LED_PIN, OUTPUT); use_pin(SYNC_PIN); Serial.println("using the projector's signal"); }
   else if (s == "status") status();
-  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, 2d on|off, ir on|off, ir shift <us>, ir test, ir loop, source auto|cable|ir, light, pins, sleep <minutes>|now, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
+  else Serial.println("commands: follow on|off, shift <us>, width <us>, swap, 2d on|off, ir on|off, ir shift <us>, ir test, ir loop, source auto|cable|ir, emitter cable|projector, light, pins, sleep <minutes>|now, wifi on|off, sim, real, status, lamp, lamp48, lamp <us>, gap");
 }
 
 static void jumpers() {
@@ -542,6 +563,7 @@ static void jumpers() {
   if (e == Stepper::STEP) { tuned_shift() -= 250; changed(); }
   if (a == Touch::SHORT) swap();
   if (a == Touch::HOLD) flat(!set_.flat);
+  if (a == Touch::DOUBLE) emitter(!inputs.released);
 }
 
 static void save() {
@@ -551,6 +573,7 @@ static void save() {
   prefs.putBool("ir", ir_on); prefs.putInt("irshift", ir_shift);
   prefs.putInt("source", source_.mode);
   prefs.putBool("diode", inputs.fitted);
+  prefs.putBool("release", inputs.released);
   prefs.putInt("sleep", sleeper.minutes);
   Serial.println("saved");
 }
@@ -577,11 +600,12 @@ void setup() {
   sleeper.asleep = esp_reset_reason() == ESP_RST_SW && after_restart == STAY_ASLEEP;
   after_restart = 0;
   digitalWrite(IR_PIN, LOW); pinMode(IR_PIN, OUTPUT); digitalWrite(IR_PIN, LOW);     // infrared LEDs off before anything else
+  prefs.begin("bridge");
+  digitalWrite(DET_PIN, HIGH); pinMode(DET_PIN, OUTPUT_OPEN_DRAIN); det(prefs.getBool("release", false));     // early, also when asleep: the sync must be able to wake us
   Serial.begin(115200);
   events = xQueueCreate(16, sizeof(Event));
   pinMode(LED_PIN, OUTPUT);
   for (int p : {LATER_PIN, EARLIER_PIN, SWAP_PIN}) pinMode(p, INPUT_PULLUP);
-  prefs.begin("bridge");
   set_.shift = prefs.getInt("shift", set_.shift);
   set_.width = prefs.getInt("width", set_.width);
   set_.swap = prefs.getBool("swap", set_.swap);
@@ -686,7 +710,7 @@ void loop() {
   }
   if ((int32_t)(ms - next_status) >= 0) { next_status = ms + 5000; status(); }
   if (light_test) light_loop(ms);
-  else if (answering && !lamp) { int v = answer(ms - answer_from, set_.flat); if (v < 0) answering = false; else digitalWrite(LED_PIN, v); }
+  else if (answering && !lamp) { int v = answer(ms - answer_from, answer_); if (v < 0) answering = false; else digitalWrite(LED_PIN, v); }
   else if (sleeper.asleep) digitalWrite(LED_PIN, ms % 5000 < 60);
   else if (!lamp) digitalWrite(LED_PIN, !inputs.locked(now) ? (ms / 700) & 1 : inputs.carrying(now) ? (ms / 100) & 1 : HIGH);
   delay(1);

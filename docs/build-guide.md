@@ -4,7 +4,7 @@ How to build the bridge with a common ESP32 board, how to use it, and how it wor
 
 The bridge plugs into the VPL-HW40ES's **3D SYNC** port, reads the left/right timing and broadcasts it over Bluetooth to
 "Full HD 3D" glasses. While the cable is plugged in, the projector treats the bridge as Sony's external emitter and
-**switches off its built-in infrared**, so infrared glasses stop working. Unplugging the cable brings it back.
+**switches off its built-in infrared**, so infrared glasses stop working. Unplugging the cable brings it back, or a [double press of the button](#changing-between-cable-and-infrared) if DET is wired to the ESP32.
 
 ## 1. Choose the ESP32 board
 
@@ -59,7 +59,7 @@ differ on pins 1, 2, 3 and 6.
 |:---:|---|---|---|---|
 | **1** | white/orange | white/green | **12.9 V** | ⛔ nothing, insulate it on its own |
 | **2** | orange | green | **12.9 V** | ⛔ nothing, insulate it on its own |
-| **3** | white/green | white/orange | DET (emitter detect) | **200 Ω**, then **GND** |
+| **3** | white/green | white/orange | DET (emitter detect) | **200 Ω**, then **GND**. Or then ESP32 **GPIO18**, to [change modes with the button](#changing-between-cable-and-infrared) |
 | **4** | blue | blue | SYNC (3.3 V signal) | **1 kΩ**, then ESP32 **GPIO27** |
 | **5** | white/blue | white/blue | not connected | nothing, insulate it |
 | **6** | green | orange | emitter strength | nothing, insulate it |
@@ -91,7 +91,8 @@ The number is what counts. Boards print it as `27`, `IO27`, `G27` or `D27`. On a
 | **GPIO27** | SYNC from the projector, through 1 kΩ | yes |
 | **GND** | RJ45 pins 7 and 8, and the 200 Ω resistor | yes |
 | GPIO2 | status LED. Many DevKit V1 and D1 mini types have one here, the DevKitC does not. You can add an LED with a 1 kΩ resistor to GND | no |
-| GPIO4 | touch to GND briefly: swap the eyes. Hold for 2 seconds: [2D](#2d-mode) and back | no |
+| GPIO4 | touch to GND briefly: swap the eyes. Hold for 2 seconds: [2D](#2d-mode) and back. Twice: [cable or infrared](#changing-between-cable-and-infrared) | no |
+| GPIO18 | DET through 200 Ω, instead of GND, for [changing modes](#changing-between-cable-and-infrared). It only pulls down or lets go | no |
 | GPIO25 | touch to GND: lenses open later | no |
 | GPIO32 | touch to GND: lenses open earlier | no |
 | GPIO14 | built-in test signal | leave it unconnected |
@@ -188,7 +189,7 @@ For anyone who does not want depth, while the film still plays in 3D: both lense
 cable and with the photodiode, and the open time follows the Bri'ness menu as in 3D.
 
 - **Hold GPIO4 to GND for 2 seconds** to turn it on, and again to go back to 3D. The LED on GPIO2 answers: two quick flashes = 2D, one long flash = 3D. A touch of less than 1.5
-  seconds swaps the eyes, when you let go; anything in between does nothing.
+  seconds swaps the eyes, about a third of a second after you let go; anything in between does nothing.
 - A push button between GPIO4 and GND is handier than a loose wire. It needs no resistor. On a breadboard, put its two legs in different rows that only connect while it is
   pressed, one wired to GPIO4 and the other to GND. The [perfboard](perfboard.md) drawings show it as S1.
 - Over serial: `2d on` and `2d off`. The tuning page has a button.
@@ -198,6 +199,28 @@ cable and with the photodiode, and the open time follows the Bri'ness menu as in
 - It may flicker more than 3D, above all with films: both eyes are dark at the same time, 48 times a second.
 
 To try it without a projector: `lamp48`, then `2d on`. Through synced glasses both eyes should see the LED flash; after `swap`, neither should.
+
+### Changing between cable and infrared
+
+> [!NOTE]
+> New, tested on a PC only. The principle was measured: on 2026-12-30 an ESP32 switched DET in this way while a film played, and the port and the projector's own infrared
+> took turns without disturbing the picture.
+
+The network cable can stay plugged in. For this the 200 Ω resistor goes to **GPIO18 instead of GND**, see [the perfboard](perfboard.md#change-an-existing-board). Then **press the button twice**
+(touch GPIO4 to GND twice, the second time within a third of a second) to change over:
+
+| Mode | LED answers | Infrared glasses | Bluetooth glasses |
+|---|---|---|---|
+| **Cable**, the one it starts with | two long flashes | off, unless you built [your own LEDs](#sony-infrared-glasses) | yes, timed by the cable |
+| **Infrared** | four quick flashes | yes, from the projector itself | only with the [photodiode](#optional-a-photodiode-instead-of-the-cable-or-next-to-it) in place. Without it their lenses stay open |
+
+- The mode is kept, also without power. Give it 3 seconds before you pull the plug.
+- It has to run the firmware that has `emitter` in its command list. Older firmware leaves GPIO18 alone, and then nothing comes over the cable.
+- With the resistor on GND everything works as before. A double press then only flashes the LED.
+- Asleep, a double press wakes the bridge and changes the mode. In infrared mode without a photodiode nothing can wake it but a touch or a command.
+- Without power the ESP32 should let go of DET, so that the projector uses its own infrared. Not measured yet: the unpowered chip may still pull DET part of the way down. If infrared glasses
+  fail while the bridge has no power, unplug the network cable.
+- Over serial: `emitter cable` and `emitter projector`. `status` shows the mode.
 
 ### Check the timing without the projector
 
@@ -236,7 +259,7 @@ With both, the bridge uses the cable while it carries a sync, and the photodiode
 
 - Find the legs with a multimeter's diode test: it shows about 0.6 V or less when the red probe is on the anode. Shade the photodiode while measuring.
 - Fix the photodiode at the **edge** of the projector's infrared window, facing it and close to it. It must not move, and it should cover as little of the window as possible.
-- For the photodiode-only build, and for "both" when you want the projector's own infrared, unplug the network cable at the projector.
+- For the photodiode-only build, and for "both" when you want the projector's own infrared, unplug the network cable at the projector, or [change the mode with the button](#changing-between-cable-and-infrared).
 - To check the photodiode without the projector, send `light`. For 20 minutes the LED then lights up with every flash of a TV remote pointed at it. `real` ends it sooner.
 - Send `status` with a 3D picture running. `photodiode ok: 98 % received` is good. Move it until the number is above about 90 %; below half, the lens time can no
   longer be read reliably. `never heard` means that no code has ever arrived.
@@ -289,6 +312,7 @@ The port and [its sync signal](hw40es-3d-sync-port.md#the-3d-sync-signal) are de
 ## Not tested yet
 
 - [Stopping Bluetooth](#saving-the-glasses-batteries) after 5 minutes without 3D: waking by a 3D signal or a touch, whether the glasses then switch off, and whether they need a press afterwards
+- [Changing between cable and infrared](#changing-between-cable-and-infrared) with a double press, and what the projector does while the ESP32 has no power
 - The cable with the newest firmware, the one with the photodiode input. The cable results are from the version before; on a PC both behave the same
 - Plugging the cable in and out during a film with the [photodiode](#optional-a-photodiode-instead-of-the-cable-or-next-to-it) fitted, using a remote control during a film, and how
   long a lead the photodiode can have
