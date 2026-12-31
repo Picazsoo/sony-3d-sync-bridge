@@ -275,6 +275,8 @@ The [factory-made board](../hardware/bridge-pcb) has the photodiode on a piece t
 
 ## How it works
 
+For a gentler introduction with pictures of the signals, see [how it works](how-it-works.md).
+
 1. **Sync in.** The port carries a plain square wave, one cycle per left+right pair: 59.94 Hz with 60 Hz content, 47.95 Hz with a film. At 60 Hz it is
    high for 7.27 ms and low for 9.41 ms on Standard. The firmware timestamps rising edges and fits a line through the
    last 512 of them. That averages out the projector's jitter and gives the period to well under 1 ppm.
